@@ -1,0 +1,1068 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>My Bubble</title>
+<meta name="claude:search" content="My Bubble is a watch list drawn as a living web of connected dots, like an Obsidian graph view or mind map. You start with one bubble, type a title, paste a link or add a picture, and Claude grows dots for characters, story moments, themes and makers. Tap a dot to read, edit, rate, connect or grow it, and restyle it all. Every visitor gets their own bubble.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="description" content="Your watch list as a living web. Type a show, movie, anime or game and watch it grow into characters, story and connections. Free, no account.">
+<meta property="og:title" content="My Bubble"><meta property="og:description" content="Your watch list as a living web of everything you watch.">
+<meta name="theme-color" content="#0e1116"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="My Bubble">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath d='M9 10 22 21' stroke='%232b9aa0' stroke-width='2'/%3E%3Ccircle cx='9' cy='10' r='6' fill='%23ff7ac6'/%3E%3Ccircle cx='23' cy='22' r='4' fill='%235ed3f3'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700&family=Unbounded:wght@500;600&display=swap">
+<style>
+:root{color-scheme:dark;--bg:#0e1116;--ink:#f3f4f1;--hot:#ff7ac6;--panel:color-mix(in srgb,var(--bg) 91%,var(--ink));--soft:color-mix(in srgb,var(--bg) 82%,var(--ink));--dim:color-mix(in srgb,var(--bg) 32%,var(--ink))}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Figtree,system-ui,sans-serif;overflow:hidden;position:relative}
+h1,h2{font:600 19px/1.2 Unbounded,Figtree,sans-serif;margin:0;text-wrap:balance;overflow-wrap:anywhere}
+button,input,select,textarea{font:inherit;color:inherit}
+button{min-height:44px;border:0;border-radius:22px;background:var(--soft);padding:8px 16px;font-weight:600;cursor:pointer;touch-action:manipulation}
+button:hover{background:color-mix(in srgb,var(--soft) 86%,var(--ink))}
+button.go,button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+:focus-visible{outline:3px solid var(--hot);outline-offset:2px}
+input:not([type=color],[type=range],[type=checkbox]),select,textarea{width:100%;min-height:44px;border:0;border-radius:14px;background:var(--soft);padding:10px 14px}
+textarea{resize:vertical;display:block}
+::placeholder{color:var(--dim);opacity:1}
+input[type=range]{width:100%;height:44px;accent-color:var(--hot);margin:0}
+input[type=color]{width:44px;height:44px;border:0;background:none;padding:4px;cursor:pointer;border-radius:50%}
+input[type=color]::-webkit-color-swatch-wrapper{padding:0}input[type=color]::-webkit-color-swatch{border:0;border-radius:50%}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+#web{position:absolute;inset:0;width:100%;height:100%;touch-action:none;display:block}
+#top{position:absolute;inset:0 0 auto;display:flex;align-items:center;gap:8px;padding:10px 12px 10px 16px;pointer-events:none;z-index:2}
+#top>*{pointer-events:auto}
+#name{flex:1;pointer-events:none}#name h1{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#name span{font-size:14px;color:var(--dim)}
+#top button{padding:8px 14px}
+</style>
+<canvas id="web" aria-label="Your bubble, drawn as connected dots. Use Find to browse the same dots as a list."></canvas>
+<div id="top">
+  <div id="name"><h1>My Bubble</h1><span id="count"></span></div>
+  <button id="find" hidden>Find</button><button id="look" hidden>Look</button><button id="fit" hidden>Fit</button>
+</div>
+
+<style>
+#start{position:absolute;inset:0;display:grid;place-content:center;justify-items:center;gap:30px;padding:70px 24px 24px;text-align:center;z-index:1}
+#begin{position:relative;width:min(66vw,46vh,340px);aspect-ratio:1;border-radius:50%;padding:0 12%;font:600 clamp(20px,5.6vw,29px)/1.2 Unbounded,Figtree,sans-serif;color:#fff;background:
+ radial-gradient(circle at 31% 24%,#ffffffd9 0 2.6%,#ffffff2e 5% 9%,#fff0 17%),
+ radial-gradient(circle at 70% 80%,#5ed3f366,#5ed3f300 42%),
+ radial-gradient(circle at 24% 66%,#ff7ac65c,#ff7ac600 46%),
+ radial-gradient(circle at 76% 24%,#ffd75e4d,#ffd75e00 38%),
+ radial-gradient(circle,#0e111600 56%,#ffffff40 71%);
+ box-shadow:0 0 90px #ff7ac626,0 0 0 1.5px #ffffff6e inset;animation:float 6s ease-in-out infinite;transition:transform .85s cubic-bezier(.6,-.12,.3,1),opacity .3s .6s}
+#begin:hover{background-color:#ffffff0f}
+#start p{margin:0;max-width:30ch;color:var(--dim);transition:opacity .25s}
+#start.pop #begin{animation:none;transform:scale(.06);opacity:0}#start.pop p{opacity:0}
+@keyframes float{50%{transform:translateY(-10px) scale(1.015)}}
+</style>
+<section id="start">
+  <button id="begin" hidden>Start your bubble</button>
+  <p id="hello" role="status">Opening your bubble</p>
+</section>
+
+<style>
+#add{position:absolute;inset:auto 0 0;margin:auto;max-width:680px;padding:8px 12px 14px;z-index:2;display:grid;gap:8px}
+#bar{display:flex;gap:6px;background:var(--panel);border-radius:30px;padding:6px;box-shadow:0 6px 30px #0006}
+#bar input[type=text]{background:none;flex:1;border-radius:22px}
+#more{background:var(--panel);border-radius:24px;padding:8px;gap:6px}#more button{padding:6px 13px;font-size:15px}#fill{width:auto;max-width:100%;border-radius:22px;font-size:16px;font-weight:600}
+#sug{background:var(--panel);border-radius:24px;padding:6px 18px}
+#jobs{display:grid;gap:6px;justify-items:center}
+#jobs div{display:flex;align-items:center;gap:10px;background:var(--panel);border-radius:22px;padding-left:16px;font-size:15px;max-width:100%}
+#jobs span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#pics{gap:6px}.pic{position:relative}.pic img{width:72px;height:72px;object-fit:cover;border-radius:16px;display:block}
+.pic button{position:absolute;top:-8px;right:-8px;min-height:32px;width:32px;padding:0;background:var(--ink);color:var(--bg)}
+</style>
+<form id="add" hidden autocomplete="off">
+  <div id="jobs" role="status"></div>
+  <ul id="sug" class="links" aria-label="Did you mean" hidden></ul>
+  <div id="more" class="row" hidden>
+    <span id="as" style="display:contents" role="group" aria-label="Add it as"></span>
+    <label class="sr" for="fill">How much Claude fills in</label><select id="fill"><option value="full">Fill in everything</option><option value="little">Fill in a little, less usage</option><option value="none">Just the dot, no usage</option></select>
+    <button type="button" id="into" hidden></button>
+    <div id="pics" class="row" hidden></div>
+  </div>
+  <div id="bar">
+    <button type="button" id="pick">Picture</button>
+    <label class="sr" for="what">What did you watch?</label>
+    <input type="text" id="what" maxlength="1500" placeholder="What did you watch?" enterkeyhint="done">
+    <button class="go" id="send">Add</button>
+  </div>
+  <input type="file" id="file" accept="image/*" multiple hidden>
+</form>
+
+<style>
+#sheet{position:absolute;z-index:3;inset:auto 0 0;max-height:60%;overflow-y:auto;overscroll-behavior:contain;background:var(--panel);border-radius:26px 26px 0 0;padding:0 18px 24px;box-shadow:0 -10px 50px #0007}
+#sheet header{position:sticky;top:0;background:var(--panel);display:flex;align-items:flex-start;gap:12px;padding:16px 0 10px;z-index:1}
+#sheet header div{flex:1}#sheet header small{display:flex;align-items:center;gap:7px;font-size:14px;color:var(--dim);margin-bottom:3px}
+i.dot{width:11px;height:11px;border-radius:50%;flex:none;display:inline-block}
+#sheet p{margin:0 0 14px;max-width:62ch;overflow-wrap:anywhere;white-space:pre-line}
+#sheet h3{font:600 16px/1.3 Figtree,sans-serif;margin:20px 0 6px}
+#sheet dl{display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 16px;margin:0 0 14px}#sheet dt{color:var(--dim)}#sheet dd{margin:0;overflow-wrap:anywhere}
+#sheet .row{margin-bottom:12px}
+#sheet form,#sheet .form{display:grid;gap:12px}#sheet label{display:grid;gap:4px;font-weight:600;font-size:15px}#sheet label>*{font-weight:400;font-size:16px}
+.links{list-style:none;margin:0;padding:0}
+.links button{width:100%;display:flex;align-items:baseline;gap:10px;text-align:start;background:none;border-radius:12px;padding:8px;margin-inline:-8px;width:calc(100% + 16px);font-weight:500}
+.links button:hover{background:var(--soft)}.links span{color:var(--dim);font-weight:400;font-size:15px;margin-inline-start:auto;text-align:end;max-width:58%}
+.shots{display:flex;gap:10px;overflow-x:auto;margin-bottom:14px}.shots img{height:170px;border-radius:18px;max-width:none;display:block}
+.rate button{width:44px;padding:0;background:none}.rate button::before{content:"";display:block;width:22px;height:22px;margin:auto;border-radius:50%;border:2px solid var(--dim)}.rate button.on::before{background:var(--hot);border-color:var(--hot)}
+.swatches{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:0 10px}.swatches label{grid-template-columns:44px 1fr;align-items:center;gap:6px!important;font-weight:500!important}
+.themes button{display:flex;align-items:center;gap:5px}
+#sheet a{color:inherit;overflow-wrap:anywhere}
+#toast{position:absolute;z-index:4;left:50%;top:70px;transform:translateX(-50%);width:max-content;max-width:calc(100% - 32px);background:var(--ink);color:var(--bg);border-radius:22px;padding:10px 18px;display:flex;align-items:center;gap:12px;font-weight:500}
+#toast button{background:none;text-decoration:underline;padding:0 4px;min-height:32px}
+@media(min-width:820px){#sheet{inset:70px 14px 14px auto;width:370px;max-height:none;border-radius:26px;padding-bottom:28px}body:has(#sheet:not([hidden])) #add{right:384px}}
+</style>
+<aside id="sheet" aria-label="Details" hidden></aside>
+<div id="toast" role="status" hidden></div>
+<ul id="list" class="sr" aria-label="Everything in your bubble"></ul>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/d3/7.9.0/d3.min.js"></script>
+<script>
+{
+const $ = id => document.getElementById(id);
+const h = (tag, props = {}, ...kids) => {
+  const el = document.createElement(tag);
+  for (const [k, v] of Object.entries(props)) k in el && k !== 'list' ? el[k] = v : v != null && v !== false && el.setAttribute(k, v);
+  el.append(...kids.flat().filter(k => k != null && k !== false));
+  return el;
+};
+const calm = matchMedia('(prefers-reduced-motion:reduce)').matches;
+
+/* ---------- what a dot is ---------- */
+const KINDS = {
+  root: ['Your bubble', 'Your bubble'], group: ['Category', 'Categories'], title: ['Title', 'Titles'], character: ['Character', 'Characters'],
+  story: ['Story moment', 'What happens'], place: ['Place', 'Places'], theme: ['Theme', 'Themes'], maker: ['Person or studio', 'People and studios'], note: ['Note', 'Notes'],
+};
+const STATUS = {done: 'Watched', now: 'Watching', want: 'Want to watch'};
+const THEMES = { // each may set a layout; the rest use the plain web
+  Night: {bg: '#0e1116', line: '#2b9aa0', dot: 'glow', c: {root: '#ffffff', group: '#ff9a5c', title: '#ff7ac6', character: '#ffd75e', story: '#5ed3f3', place: '#67e08f', theme: '#b79bff', maker: '#ff7d6b', note: '#dfe3ea'}},
+  Web: {bg: '#202020', line: '#2a8f9b', dot: 'flat', c: {root: '#ffffff', group: '#e8c75a', title: '#ff7ecb', character: '#ff7ecb', story: '#c01fc0', place: '#e8c75a', theme: '#ffffff', maker: '#c01fc0', note: '#ffffff'}},
+  Slate: {bg: '#101417', line: '#7a828c', dot: 'flat', c: {root: '#a9b1bd', group: '#a9b1bd', title: '#7b9bff', character: '#7b9bff', story: '#a9b1bd', place: '#a9b1bd', theme: '#e0a955', maker: '#e0a955', note: '#6bd0a8'}},
+  Galaxy: {bg: '#03040c', line: '#3d4a7a', dot: 'glow', c: {root: '#ffd23f', group: '#ff9d2e', title: '#ffd23f', character: '#b48cff', story: '#58b8f5', place: '#5fe08a', theme: '#ff8f8a', maker: '#3fd6c0', note: '#f58ad0'}, layout: 'spiral'},
+  Paper: {bg: '#ffffff', line: '#9aa4a8', dot: 'bubble', c: {root: '#15181c', group: '#e2571c', title: '#e0197d', character: '#b57a00', story: '#0a86b0', place: '#218a48', theme: '#6b45d6', maker: '#c93a26', note: '#4a525c'}},
+};
+const look = {...structuredClone(THEMES.Night), layout: 'web', curve: false, size: 1, space: 1, weight: 1, drift: !calm, hide: []};
+const N = new Map();
+const HEX = /^#[0-9a-f]{6}$/i;
+const str = (v, max = 400) => v == null || typeof v === 'object' ? '' : String(v).trim().slice(0, max);
+const uid = () => 'n' + Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+
+// Everything from storage or from Claude goes through here, so the rest can trust the shape.
+function clean(d) {
+  const o = {kind: KINDS[d.kind] ? d.kind : 'note', name: str(d.name, 120) || 'Untitled', at: +d.at || Date.now()};
+  for (const [k, max] of [['about', 1500], ['note', 4000], ['type', 40], ['year', 20], ['url', 1500], ['page', 250]]) if (str(d[k], max)) o[k] = str(d[k], max);
+  if (o.url && !/^https?:\/\//i.test(o.url)) delete o.url;
+  if (STATUS[d.status]) o.status = d.status;
+  if (+d.rating) o.rating = Math.min(5, Math.max(1, Math.round(+d.rating)));
+  if (HEX.test(d.color)) o.color = d.color;
+  if (/^Q\d+$/.test(d.q)) o.q = d.q;
+  if (/^https:\/\/((upload|thumb)\.wikimedia\.org|s4\.anilist\.co|i\.ytimg\.com)\//.test(d.pic)) o.pic = str(d.pic, 1500);
+  if (+d.size > 0) o.size = Math.min(3, +d.size);
+  if (Number.isFinite(d.px) && Number.isFinite(d.py)) { o.px = d.px; o.py = d.py; }
+  const arr = v => Array.isArray(v) ? v : [];
+  // facts are kept as {k,v} and links as {to,why}; Claude sends the short [a,b] form
+  o.facts = arr(d.facts).map(f => Array.isArray(f) ? {k: str(f[0], 60), v: str(f[1])} : {k: str(f?.k, 60), v: str(f?.v)}).filter(f => f.v).slice(0, 30);
+  o.links = arr(d.links).map(l => Array.isArray(l) ? {to: str(l[0]), why: str(l[1], 90)} : {to: str(l?.to), why: str(l?.why, 90)}).filter(l => l.to);
+  o.imgs = arr(d.imgs).map(i => str(i)).filter(i => /^[\w.-]+$/.test(i)).slice(0, 12);
+  o.src = arr(d.src).map(s => ({url: str(s?.url, 1500), title: str(s?.title, 120)})).filter(s => /^https?:\/\//i.test(s.url)).slice(0, 5);
+  return o;
+}
+const LIVE = new Set(['id', 'x', 'y', 'vx', 'vy', 'fx', 'fy', 'index', 'r', 'born', 'ph', 'deg', 'depth', 'tx', 'ty', 'busy']);
+const body = n => Object.fromEntries(Object.entries(n).filter(([k]) => !LIVE.has(k)));
+
+/* ---------- storage ---------- */
+let store = null, assets = null, sample = null, canSearch = false, canSee = false;
+const dirty = new Set(), flying = new Set(), retried = new Set();
+function save(...ids) { ids.forEach(i => dirty.add(i)); pump(); }
+function pump() {
+  if (!store) return dirty.clear();
+  for (const id of dirty) {
+    if (flying.size >= 4) return;
+    if (flying.has(id)) continue;
+    dirty.delete(id); flying.add(id);
+    const ref = store.doc('nodes/' + id), n = N.get(id);
+    (n ? ref.set(body(n)) : ref.delete()).then(() => retried.delete(id), e => {
+      if (/unavailable|resource_exhausted/.test(e?.code) && !retried.has(id)) { retried.add(id); setTimeout(() => save(id), 1500 + Math.random() * 1500); }
+      else toast(e?.code === 'quota_exceeded' ? 'Your bubble is full. Delete some dots or pictures to save more.' : e?.code === 'invalid_argument' ? 'Only the owner can change this bubble.' : 'That change didn’t save. Check your connection and try again.');
+    }).finally(() => { flying.delete(id); pump(); });
+  }
+}
+let lookTimer;
+function saveLook() {
+  paint(); clearTimeout(lookTimer);
+  lookTimer = setTimeout(() => store?.doc('meta/look').set(structuredClone(look)).catch(() => toast('Your look didn’t save.')), 600);
+}
+function readLook(d) {
+  for (const k of ['bg', 'line']) if (HEX.test(d[k])) look[k] = d[k];
+  for (const k in look.c) if (HEX.test(d.c?.[k])) look.c[k] = d.c[k];
+  if (['glow', 'flat', 'bubble'].includes(d.dot)) look.dot = d.dot;
+  if (['web', 'orbit', 'spiral'].includes(d.layout)) look.layout = d.layout;
+  for (const k of ['size', 'space', 'weight']) if (+d[k] > 0) look[k] = Math.min(3, +d[k]);
+  look.curve = !!d.curve; look.drift = !!d.drift && !calm;
+  look.hide = Array.isArray(d.hide) ? d.hide.filter(k => KINDS[k]) : [];
+}
+
+/* ---------- the graph ---------- */
+let nodes = [], edges = [], near = new Map();
+const link = d3.forceLink().id(n => n.id), charge = d3.forceManyBody().distanceMax(600), collide = d3.forceCollide(), fx = d3.forceX(), fy = d3.forceY(), ring = d3.forceRadial();
+const sim = d3.forceSimulation().stop().force('link', link).force('charge', charge).force('collide', collide).force('x', fx).force('y', fy).force('ring', ring);
+const color = n => n.color || look.c[n.kind];
+const shown = n => !look.hide.includes(n.kind);
+
+function reach(skip) {
+  const depth = new Map([['root', 0]]), queue = ['root'];
+  for (const id of queue) for (const o of near.get(id)?.keys() ?? []) if (o !== skip && !depth.has(o)) { depth.set(o, depth.get(id) + 1); queue.push(o); }
+  return depth;
+}
+function build(heat = .6) {
+  nodes = [...N.values()]; edges = []; near = new Map(nodes.map(n => [n.id, new Map()]));
+  for (const n of nodes) for (const l of n.links) {
+    const o = N.get(l.to);
+    if (!o || o === n || near.get(n.id).has(o.id)) continue;
+    near.get(n.id).set(o.id, l.why); near.get(o.id).set(n.id, l.why);
+    edges.push({source: n, target: o});
+  }
+  const depth = reach(), S = look.space, outer = nodes.filter(n => (depth.get(n.id) ?? 9) > 1 && n.kind !== 'title' && n.kind !== 'group');
+  outer.forEach((n, i) => { // two arms winding out from the middle
+    const t = Math.floor(i / 2) / Math.max(12, outer.length / 2), a = (i % 2) * Math.PI + t * 5.2, d = (170 + t * 420) * S;
+    n.tx = Math.cos(a) * d; n.ty = Math.sin(a) * d;
+  });
+  for (const n of nodes) {
+    n.deg = near.get(n.id).size; n.depth = depth.get(n.id) ?? 4;
+    n.ph ??= Math.random() * 7;
+    if (n.px != null) { n.fx = n.px; n.fy = n.py; } else if (n !== held) n.fx = n.fy = null;
+    if (n.id === 'root' && n.px == null) { n.fx = 0; n.fy = 0; }
+    if (n.x == null) { // appear beside whatever it hangs from
+      const p = [...near.get(n.id).keys()].map(i => N.get(i)).find(o => o.x != null), a = p && (p.x || p.y) ? Math.atan2(p.y, p.x) + (Math.random() - .5) * 2.4 : Math.random() * 7;
+      n.x = (p?.x ?? 0) + Math.cos(a) * 46; n.y = (p?.y ?? 0) + Math.sin(a) * 46;
+    }
+  }
+  const spiral = look.layout === 'spiral', orbit = look.layout === 'orbit', hub = k => k === 'title' || k === 'group' || k === 'root';
+  link.links(edges).distance(e => ((hub(e.source.kind) && hub(e.target.kind) ? 125 : 52) + radius(e.source) + radius(e.target)) * S)
+    .strength(e => spiral ? .012 : orbit ? .06 : .55 / Math.max(1, Math.min(e.source.deg, e.target.deg)));
+  charge.strength(n => (hub(n.kind) ? -330 : -120) * S * (spiral ? .35 : 1));
+  collide.radius(n => radius(n) + (spiral && hub(n.kind) ? 34 : 5) * S);
+  fx.x(n => spiral && n.tx || 0).strength(n => spiral ? (n.depth > 1 && !hub(n.kind) ? .4 : .09) : .035);
+  fy.y(n => spiral && n.ty || 0).strength(n => spiral ? (n.depth > 1 && !hub(n.kind) ? .4 : .09) : .035);
+  ring.radius(n => n.depth * 150 * S).strength(orbit ? .7 : 0);
+  sim.nodes(nodes).alpha(Math.max(sim.alpha(), heat));
+  const count = nodes.length;
+  $('count').textContent = count === 1 ? '1 dot' : count ? count + ' dots' : '';
+  $('name').firstChild.textContent = N.get('root')?.name || 'My Bubble';
+  $('what').placeholder = count > 1 ? 'Another title or link' : 'What did you watch?';
+  clearTimeout(build.t); build.t = setTimeout(textList, 400);
+}
+function textList() {
+  $('list').replaceChildren(...nodes.map(n => h('li', {}, [KINDS[n.kind][0] + ': ' + n.name, n.status && STATUS[n.status], n.rating && n.rating + ' out of 5', n.about, ...n.facts.map(f => f.k + ': ' + f.v), n.note,
+    near.get(n.id)?.size && 'Connected to ' + [...near.get(n.id).keys()].map(i => N.get(i)?.name).join(', ')].filter(Boolean).join('. '))));
+}
+// The more a dot holds and the more it touches, the bigger it gets.
+function radius(n) {
+  const info = (n.about?.length || 0) + (n.note?.length || 0) + n.facts.length * 25 + faces(n).length * 120;
+  const base = n.kind === 'root' ? 11 : n.kind === 'title' || n.kind === 'group' ? 8 : 3;
+  return (base + Math.min(11, Math.sqrt(info) * .32) + Math.min(16, Math.sqrt(n.deg || 0) * 1.7)) * look.size * (n.size || 1);
+}
+function put(d, id = uid()) {
+  const n = Object.assign(N.get(id) || {id, born: performance.now()}, clean(d));
+  N.set(id, n); return n;
+}
+function join(a, b, why = '') {
+  if (!a || !b || a === b || near.get(a.id)?.has(b.id) || a.links.some(l => l.to === b.id) || b.links.some(l => l.to === a.id)) return false;
+  a.links.push({to: b.id, why: str(why, 90)});
+  if (a.kind === 'title' && b.kind === 'group') a.links = a.links.filter(l => l.to !== 'root'); // it lives in the category now
+  return true;
+}
+function cut(a, b) {
+  a.links = a.links.filter(l => l.to !== b.id); b.links = b.links.filter(l => l.to !== a.id);
+}
+
+/* ---------- drawing ---------- */
+const cv = $('web'), g = cv.getContext('2d'), sel = d3.select(cv);
+let W = 0, H = 0, T = d3.zoomIdentity, picked = null, held = null, cam = null, needs = true, dark = true;
+const halos = {}, pics = {};
+function paint() {
+  const [r, gr, b] = [1, 3, 5].map(i => parseInt(look.bg.slice(i, i + 2), 16));
+  dark = r * .3 + gr * .59 + b * .11 < 140;
+  const s = document.documentElement.style;
+  s.setProperty('--bg', look.bg); s.setProperty('--ink', dark ? '#f3f4f1' : '#15181c'); s.setProperty('--hot', look.c.title); s.colorScheme = dark ? 'dark' : 'light';
+  needs = true;
+}
+function halo(c) {
+  if (halos[c]) return halos[c];
+  const o = h('canvas', {width: 128, height: 128}), q = o.getContext('2d'), f = q.createRadialGradient(64, 64, 0, 64, 64, 64);
+  f.addColorStop(0, c + 'b0'); f.addColorStop(.35, c + '48'); f.addColorStop(1, c + '00');
+  q.fillStyle = f; q.fillRect(0, 0, 128, 128);
+  return halos[c] = o;
+}
+const picUrl = id => pics[id]?.local || (id.startsWith('https:') ? id : '/_blob/' + id), faces = n => n.pic ? [...n.imgs, n.pic] : n.imgs;
+function pic(id) {
+  const p = pics[id] ||= {};
+  if (!p.img) { p.img = new Image(); p.img.onload = () => { p.ok = true; needs = true; }; p.img.src = picUrl(id); }
+  return p.ok && p.img;
+}
+function draw(now) {
+  const dpr = Math.min(2, devicePixelRatio || 1), k = T.k;
+  g.setTransform(dpr, 0, 0, dpr, 0, 0); g.fillStyle = look.bg; g.fillRect(0, 0, W, H);
+  g.translate(T.x, T.y); g.scale(k, k);
+  const lit = picked && near.get(picked) ? new Set([picked, ...near.get(picked).keys()]) : null;
+  const px = n => n.x + (look.drift && n !== held ? Math.sin(now * .0005 + n.ph) * 2.4 : 0), py = n => n.y + (look.drift && n !== held ? Math.cos(now * .0004 + n.ph * 2) * 2.4 : 0);
+  g.lineCap = 'round';
+  for (const {source: a, target: b} of edges) {
+    if (!shown(a) || !shown(b)) continue;
+    const [o, n] = a.born > b.born ? [b, a] : [a, b], p = calm ? 1 : Math.min(1, (now - n.born) / 450);
+    const hot = lit && (a.id === picked || b.id === picked), x = px(o), y = py(o), X = x + (px(n) - x) * p, Y = y + (py(n) - y) * p;
+    g.globalAlpha = lit ? hot ? .95 : .1 : Math.min(1, .5 * look.weight);
+    g.strokeStyle = hot ? color(N.get(picked)) : look.line; g.lineWidth = (hot ? 1.7 : 1) * look.weight / Math.sqrt(k);
+    g.beginPath(); g.moveTo(x, y);
+    look.curve ? g.quadraticCurveTo((x + X) / 2 - (Y - y) * .18, (y + Y) / 2 + (X - x) * .18, X, Y) : g.lineTo(X, Y);
+    g.stroke();
+  }
+  let moving = false;
+  const seen = [];
+  for (const n of nodes) {
+    if (!shown(n)) continue;
+    const want = radius(n), age = calm || n.id === 'root' ? 1 : Math.max(0, Math.min(1, (now - n.born - 330) / 420));
+    n.r = n.r == null ? want : n.r + (want - n.r) * .12;
+    if (age < 1 || Math.abs(want - n.r) > .1 || n.busy) moving = true;
+    const r = n.r * (1 - (1 - age) ** 3) * (1 + Math.sin(age * Math.PI) * .25), x = px(n), y = py(n), c = color(n), off = lit && !lit.has(n.id);
+    if (r < .2 || x * k + T.x < -80 || x * k + T.x > W + 80 || y * k + T.y < -80 || y * k + T.y > H + 80) continue;
+    if (look.dot === 'glow' && !off) {
+      g.globalAlpha = n.kind === 'title' || n.kind === 'root' ? .85 : .5; g.globalCompositeOperation = dark ? 'lighter' : 'source-over';
+      const R = r * (n.kind === 'title' || n.kind === 'root' ? 3.4 : 2.8); g.drawImage(halo(c), x - R, y - R, R * 2, R * 2);
+      g.globalCompositeOperation = 'source-over';
+    }
+    g.globalAlpha = off ? .2 : 1;
+    const im = faces(n)[0] && pic(faces(n)[0]), hollow = n.status === 'want' && !im;
+    g.beginPath(); g.arc(x, y, r, 0, 7);
+    if (look.dot === 'bubble' || hollow) {
+      g.fillStyle = look.bg; g.fill(); g.fillStyle = c + (hollow ? '22' : '40'); g.fill(); g.strokeStyle = c; g.lineWidth = Math.max(1.2, r * .13); g.stroke();
+      if (look.dot === 'bubble') { g.beginPath(); g.arc(x, y, r * .64, 3.5, 4.5); g.lineWidth = Math.max(1, r * .11); g.stroke(); }
+    } else { g.fillStyle = c; g.fill(); }
+    if (im) {
+      g.save(); g.beginPath(); g.arc(x, y, r * .9, 0, 7); g.clip();
+      const s = Math.max(2 * r / im.width, 2 * r / im.height); g.drawImage(im, x - im.width * s / 2, y - im.height * s / 2, im.width * s, im.height * s); g.restore();
+    } else if (look.dot === 'glow' && !hollow && (n.kind === 'title' || n.kind === 'root')) { g.fillStyle = '#ffffffd0'; g.beginPath(); g.arc(x, y, r * .42, 0, 7); g.fill(); }
+    if (n.busy) { g.strokeStyle = c; g.lineWidth = 2; g.setLineDash([6, 7]); g.lineDashOffset = -now * .03; g.beginPath(); g.arc(x, y, r + 8, 0, 7); g.stroke(); g.setLineDash([]); }
+    if (n.id === picked) { g.strokeStyle = dark ? '#fff' : '#15181c'; g.lineWidth = 2 / k; g.beginPath(); g.arc(x, y, r + 5 / k, 0, 7); g.stroke(); }
+    if (age > .6) seen.push([n, x * k + T.x, (y + r) * k + T.y, off]);
+  }
+  // Names are placed biggest dot first, and one that would sit on another is left out.
+  g.setTransform(dpr, 0, 0, dpr, 0, 0); g.textAlign = 'center'; g.textBaseline = 'top'; g.lineJoin = 'round';
+  const boxes = [], rank = s => (s[0].id === picked ? 1e4 : 0) + (lit?.has(s[0].id) ? 1e3 : 0) + (s[0].kind === 'root' || s[0].kind === 'title' || s[0].kind === 'group' ? 100 : 0) + s[0].r;
+  for (const [n, x, y, off] of seen.sort((a, b) => rank(b) - rank(a))) {
+    if (boxes.length > 90) break;
+    const big = n.kind === 'title' || n.kind === 'root' || n.kind === 'group';
+    if (off || !big && !lit && k * n.r < 5.5) continue;
+    g.font = `${big ? 700 : 500} ${big ? 15 : 13}px Figtree,system-ui,sans-serif`;
+    const t = n.name.length > 28 ? n.name.slice(0, 27) + '…' : n.name, w = g.measureText(t).width / 2 + 4, box = [x - w, y + 4, x + w, y + 23];
+    if (!big && n.id !== picked && seen.some(s => s[0] !== n && s[1] > box[0] - 3 && s[1] < box[2] + 3 && s[2] > box[1] && s[2] - s[0].r * k * 2 < box[3])) continue;
+    if (boxes.some(b => b[0] < box[2] && b[2] > box[0] && b[1] < box[3] && b[3] > box[1])) continue;
+    boxes.push(box);
+    g.strokeStyle = look.bg; g.lineWidth = 4; g.globalAlpha = .8; g.strokeText(t, x, y + 6); g.globalAlpha = 1;
+    g.fillStyle = dark ? '#f3f4f1' : '#15181c'; g.fillText(t, x, y + 6);
+  }
+  return moving;
+}
+function frame(now) {
+  requestAnimationFrame(frame);
+  if (!nodes.length || document.hidden) return;
+  const hot = sim.alpha() > .004;
+  if (hot) sim.tick();
+  if (cam) steer();
+  if (hot || needs || cam || look.drift) needs = draw(now);
+}
+// The part of the screen that no panel covers.
+function clear() {
+  const s = $('sheet'), side = !s.hidden && W >= 820, a = {l: 0, t: 62, r: W, b: H - ($('add').hidden ? 0 : $('add').offsetHeight)};
+  if (side) a.r = W - 384; else if (!s.hidden) a.b = H - s.offsetHeight;
+  return a;
+}
+function whole() {
+  const v = nodes.filter(shown);
+  if (!v.length) return null;
+  const x0 = d3.min(v, n => n.x), x1 = d3.max(v, n => n.x), y0 = d3.min(v, n => n.y), y1 = d3.max(v, n => n.y);
+  return {x: (x0 + x1) / 2, y: (y0 + y1) / 2, w: x1 - x0, h: y1 - y0};
+}
+const fitAll = () => { cam = {all: true, until: performance.now() + 6000}; };
+function steer(jump = calm) {
+  const a = clear(), w = a.r - a.l, q = a.b - a.t;
+  let goal;
+  if (cam.all) { const b = whole(); if (!b) return cam = null; goal = {...b, k: Math.max(.12, Math.min(1.5, Math.max(80, w - 110) / (b.w || 1), Math.max(80, q - 90) / (b.h || 1)))}; }
+  else { const n = N.get(cam.id); if (!n) return cam = null; goal = {x: n.x, y: n.y, k: Math.max(1.15, Math.min(2.2, cam.k))}; }
+  const e = jump ? 1 : .09, k = T.k + (goal.k - T.k) * e, tx = a.l + w / 2 - goal.x * goal.k, ty = a.t + q / 2 - goal.y * goal.k;
+  // ease the point under the centre, not the raw offset, so zoom and pan land together
+  const cx = (a.l + w / 2 - T.x) / T.k, cy = (a.t + q / 2 - T.y) / T.k, nx = cx + (goal.x - cx) * e, ny = cy + (goal.y - cy) * e;
+  sel.call(zoom.transform, d3.zoomIdentity.translate(a.l + w / 2 - nx * k, a.t + q / 2 - ny * k).scale(k));
+  if (Math.abs(T.x - tx) + Math.abs(T.y - ty) < 1 && performance.now() > (cam.until || 0) && !jobs.size) cam = null;
+}
+function hit(x, y) {
+  const [X, Y] = T.invert([x, y]);
+  let best = null, score = 1e9;
+  for (const n of nodes) if (shown(n)) { const d = Math.hypot(n.x - X, n.y - Y) - (n.r || 4); if (d < 14 / T.k && d < score) { best = n; score = d; } }
+  return best;
+}
+const zoom = d3.zoom().scaleExtent([.08, 6]).on('zoom', e => { T = e.transform; needs = true; if (e.sourceEvent) cam = null; });
+let from;
+sel.call(d3.drag().subject(e => { const n = hit(e.x, e.y); return n && {n, x: T.applyX(n.x), y: T.applyY(n.y)}; }).clickDistance(6)
+  .on('start', e => { from = [e.x, e.y, false]; })
+  .on('drag', e => {
+    if (!from[2] && Math.hypot(e.x - from[0], e.y - from[1]) < 7) return;
+    const n = held = e.subject.n; from[2] = true; cam = null;
+    [n.fx, n.fy] = T.invert([e.x, e.y]); n.x = n.fx; n.y = n.fy; sim.alpha(Math.max(sim.alpha(), .25)); needs = true;
+  })
+  .on('end', e => {
+    const n = e.subject.n; held = null;
+    if (from[2]) { n.px = Math.round(n.fx); n.py = Math.round(n.fy); save(n.id); } // stays where you put it
+    else setTimeout(() => open(n.id), 40);
+  }));
+sel.call(zoom).on('dblclick.zoom', null).on('click', e => { if (!hit(e.offsetX, e.offsetY)) shut(); });
+new ResizeObserver(() => {
+  W = cv.clientWidth; H = cv.clientHeight; const d = Math.min(2, devicePixelRatio || 1); cv.width = W * d; cv.height = H * d; needs = true; if (!picked && nodes.length) fitAll();
+}).observe(cv);
+
+/* ---------- panels ---------- */
+const sheet = $('sheet');
+let undo = null, toastTimer;
+function toast(text, again) {
+  $('toast').replaceChildren(text, ...(again ? [h('button', {onclick: () => { $('toast').hidden = true; again(); }}, 'Undo')] : []));
+  $('toast').hidden = false; clearTimeout(toastTimer); toastTimer = setTimeout(() => $('toast').hidden = true, again ? 9000 : Math.max(3800, text.length * 65));
+}
+function panel(title, over, ...kids) {
+  sheet.replaceChildren(h('header', {}, h('div', {}, over && h('small', {}, over), h('h2', {}, title)), h('button', {onclick: shut}, 'Close')), ...kids.flat().filter(Boolean));
+  sheet.hidden = false; sheet.scrollTop = 0; $('add').hidden = W < 820; needs = true;
+}
+function shut() { sheet.hidden = true; picked = null; $('add').hidden = !N.has('root'); needs = true; }
+function open(id, keep) {
+  const n = N.get(id);
+  if (!n) return shut();
+  const y = sheet.scrollTop;
+  picked = id; view(n);
+  if (keep) sheet.scrollTop = y; else cam = {id, k: T.k};
+}
+// Redraw the open panel after a change, unless someone is typing in it.
+const refresh = () => { if (picked && !sheet.hidden && !sheet.querySelector('.form') && !(sheet.contains(document.activeElement) && /INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName))) open(picked, true); };
+const dot = c => { const i = h('i', {className: 'dot'}); i.style.background = c; return i; };
+const seg = (opts, now, pick) => h('div', {className: 'row', role: 'group'}, Object.entries(opts).map(([k, t]) => h('button', {type: 'button', 'aria-pressed': String(k === now), onclick: () => pick(k)}, t)));
+const field = (label, el) => h('label', {}, label, el);
+
+function view(n) {
+  const title = n.kind === 'title', groups = {};
+  for (const [id, why] of near.get(n.id) ?? []) { const o = N.get(id); if (o) (groups[o.kind] ||= []).push([o, why]); }
+  // The plot hangs off a title as a chain, so walk it to list every moment.
+  if (title && groups.story) { const have = new Set(groups.story.map(s => s[0].id)); for (const [o] of groups.story) for (const [id, why] of near.get(o.id)) if (N.get(id)?.kind === 'story' && !have.has(id)) { have.add(id); groups.story.push([N.get(id), why]); } }
+  const wantsStory = title && n.status !== 'want' && !groups.story;
+  panel(n.name, [dot(color(n)), [KINDS[n.kind][0], n.type, n.year].filter((v, i, a) => v && a.indexOf(v) === i).join(', ')],
+    faces(n).length && h('div', {className: 'shots'}, faces(n).map(i => h('img', {src: picUrl(i), alt: 'Picture for ' + n.name, onerror: e => e.target.remove()}))),
+    n.about && h('p', {}, n.about),
+    n.busy && h('p', {}, 'Filling this in. New dots will keep appearing.'),
+    title && seg(STATUS, n.status, k => { n.status = k; save(n.id); open(n.id, true); needs = true; }),
+    title && h('div', {className: 'row rate', role: 'group', 'aria-label': 'Your rating', style: 'gap:0'}, [1, 2, 3, 4, 5].map(i => h('button', {className: i <= n.rating ? 'on' : '', 'aria-label': i + ' out of 5', onclick: () => { n.rating === i ? delete n.rating : n.rating = i; save(n.id); open(n.id, true); }}))),
+    n.facts.length > 0 && h('dl', {}, n.facts.flatMap(f => [h('dt', {}, f.k), h('dd', {}, f.v)])),
+    n.note && [h('h3', {}, 'Your notes'), h('p', {}, n.note)],
+    h('div', {className: 'row'},
+      n.kind === 'root' || n.kind === 'group' ? h('button', {className: 'go', onclick: () => { into = n.id; shut(); showMore(); $('what').focus(); }}, 'Add something here')
+        : canFill() && !n.busy && n.kind !== 'story' && n.kind !== 'note' && h('button', {className: 'go', onclick: () => grow(n)}, wantsStory ? 'Add the story' : 'Grow this dot'),
+      h('button', {onclick: () => edit(n)}, 'Edit'),
+      n.kind !== 'root' && h('button', {onclick: () => addDot(n)}, 'Add a dot'),
+      n.kind !== 'root' && !n.busy && h('button', {onclick: () => ownText(n)}, 'Use my text'),
+      h('button', {onclick: () => connect(n)}, 'Connect'),
+      n.px != null && h('button', {onclick: () => { delete n.px; delete n.py; save(n.id); build(); open(n.id, true); }}, 'Let it float'),
+      n.kind === 'root' ? [h('button', {onclick: backup}, 'Back up'), h('claude-share')] : h('button', {onclick: () => remove(n)}, 'Delete')),
+    Object.keys(KINDS).filter(k => groups[k]).map(k => [h('h3', {}, KINDS[k][1]), h('ul', {className: 'links'}, groups[k].sort((a, b) => a[0].at - b[0].at).map(([o, why]) =>
+      h('li', {}, h('button', {onclick: () => open(o.id)}, dot(color(o)), o.name, why && h('span', {}, why)))))]).flat(),
+    (n.url || n.src.length > 0) && [h('h3', {}, 'Links'), h('ul', {className: 'links'}, [n.url && {url: n.url, title: n.url}, ...n.src].filter(Boolean).map(s => h('li', {}, h('a', {href: s.url, target: '_blank', rel: 'noopener'}, s.title || s.url))))]);
+}
+
+function edit(n) {
+  const kinds = h('select', {}, Object.keys(KINDS).filter(k => k !== 'root').map(k => h('option', {value: k, selected: k === n.kind}, KINDS[k][0])));
+  const f = {name: h('input', {type: 'text', value: n.name, maxLength: 120}), about: h('textarea', {rows: 4, value: n.about || ''}), note: h('textarea', {rows: 3, value: n.note || ''}),
+    facts: h('textarea', {rows: 3, value: n.facts.map(x => x.k + ': ' + x.v).join('\n')}), url: h('input', {type: 'text', inputMode: 'url', value: n.url || ''}),
+    size: h('input', {type: 'range', min: .5, max: 3, step: .1, value: n.size || 1}), color: h('input', {type: 'color', value: color(n)})};
+  let own = !!n.color, imgs = [...n.imgs];
+  f.color.oninput = () => own = true;
+  const shelf = h('div', {className: 'row'}), up = h('input', {type: 'file', accept: 'image/*', multiple: true, hidden: true});
+  const shelve = () => shelf.replaceChildren(...imgs.map(i => h('span', {className: 'pic'}, h('img', {src: picUrl(i), alt: ''}), h('button', {type: 'button', 'aria-label': 'Remove picture', onclick: () => { imgs = imgs.filter(x => x !== i); shelve(); }}, '×'))),
+    h('button', {type: 'button', onclick: () => up.click()}, 'Add picture'));
+  up.onchange = async () => { const ids = await keep([...up.files]); up.value = ''; imgs.push(...ids); shelve(); };
+  shelve();
+  panel('Edit', [dot(color(n)), n.name], h('form', {className: 'form', onsubmit: e => {
+    e.preventDefault();
+    put({...body(n), name: f.name.value, about: f.about.value, note: f.note.value, url: f.url.value, size: f.size.value, imgs, color: own ? f.color.value : null, kind: n.kind === 'root' ? 'root' : kinds.value,
+      facts: f.facts.value.split('\n').filter(l => l.trim()).map(l => { const i = l.indexOf(':'); return i < 1 ? {k: 'Info', v: l} : {k: l.slice(0, i), v: l.slice(i + 1)}; })}, n.id);
+    for (const k of ['about', 'note', 'url', 'color']) if (!(k === 'color' ? own : f[k].value.trim())) delete n[k];
+    save(n.id); build(.2); open(n.id, true);
+  }}, field('Name', f.name), n.kind !== 'root' && field('What kind of dot', kinds), field('About', f.about), field('Your notes', f.note), field('Facts, one per line, like “Studio: Mojang”', f.facts), field('Link', f.url),
+    shelf, up, field('Size', f.size), h('div', {className: 'row'}, field('Colour', f.color), h('button', {type: 'button', onclick: () => { own = false; f.color.value = look.c[kinds.value] || look.c.root; }}, 'Use the usual colour')),
+    h('div', {className: 'row'}, h('button', {className: 'go'}, 'Save'), h('button', {type: 'button', onclick: () => open(n.id, true)}, 'Cancel'))));
+}
+function addDot(n) {
+  const name = h('input', {type: 'text', maxLength: 120}), about = h('textarea', {rows: 3}), why = h('input', {type: 'text', maxLength: 90, placeholder: 'Best friend, happens after, reminds me of'});
+  const kind = h('select', {}, Object.keys(KINDS).filter(k => k !== 'root').map(k => h('option', {value: k, selected: k === 'character'}, KINDS[k][0])));
+  panel('Add a dot', [dot(color(n)), n.name], h('form', {className: 'form', onsubmit: e => {
+    e.preventDefault(); if (!name.value.trim()) return name.focus();
+    const m = put({kind: kind.value, name: name.value, about: about.value, status: kind.value === 'title' ? 'done' : null}); join(m, n, why.value); save(m.id); build(); open(n.id);
+  }}, field('Name', name), field('What kind of dot', kind), field('About', about), field('How it connects', why), h('div', {className: 'row'}, h('button', {className: 'go'}, 'Add'), h('button', {type: 'button', onclick: () => open(n.id, true)}, 'Cancel'))));
+  name.focus();
+}
+function ownText(n) {
+  const box = h('textarea', {rows: 7, placeholder: 'Paste or write what happens'});
+  panel('Use my text', [dot(color(n)), n.name], h('form', {className: 'form', onsubmit: e => {
+    e.preventDefault(); const t = box.value.trim(); if (t.length < 20) return box.focus();
+    open(n.id); run(n, feed(() => textDots(n, t.slice(0, 20000))));
+  }}, h('p', {}, 'Names that come up more than once become characters, and the story is split into moments.'), field('Your text', box), h('div', {className: 'row'}, h('button', {className: 'go'}, 'Make dots'), h('button', {type: 'button', onclick: () => open(n.id, true)}, 'Cancel'))));
+  box.focus();
+}
+function connect(n) {
+  const mine = near.get(n.id), why = h('input', {type: 'text', maxLength: 90}), others = nodes.filter(o => o !== n && !mine.has(o.id)).sort((a, b) => a.name.localeCompare(b.name));
+  const to = h('select', {}, others.map(o => h('option', {value: o.id}, o.name + ' (' + KINDS[o.kind][0].toLowerCase() + ')')));
+  panel('Connect', [dot(color(n)), n.name], h('form', {className: 'form', onsubmit: e => {
+    e.preventDefault(); const o = N.get(to.value); if (!o) return;
+    const [a, b] = n.kind === 'group' && o.kind === 'title' ? [o, n] : [n, o];
+    join(a, b, why.value); save(a.id); build(); open(n.id);
+  }}, others.length ? [field('Connect it to', to), field('How they connect', why)] : h('p', {}, 'It already touches every dot.'), h('div', {className: 'row'}, others.length > 0 && h('button', {className: 'go'}, 'Connect'), h('button', {type: 'button', onclick: () => open(n.id, true)}, 'Cancel'))),
+    mine.size > 1 && [h('h3', {}, 'Cut a connection'), h('div', {className: 'row'}, [...mine.keys()].map(id => N.get(id)).map(o => h('button', {onclick: () => {
+      cut(n, o); build(); // never leave a dot floating with nothing
+      for (const x of [n, o]) if (!reach().has(x.id)) { join(x, N.get('root')); build(); }
+      save(n.id, o.id); connect(n);
+    }}, o.name)))]);
+}
+// A visitor's bubble lives in one browser, so this is how it survives a lost phone or a cleared browser.
+function backup() {
+  const code = JSON.stringify({bubble: 1, look, nodes: nodes.map(n => ({id: n.id, ...body(n), imgs: []}))});
+  const out = h('textarea', {rows: 3, readOnly: true, value: code, onfocus: e => e.target.select()}), box = h('textarea', {rows: 3, placeholder: 'Paste a backup here'});
+  panel('Back up', null, h('form', {className: 'form', onsubmit: e => {
+    e.preventDefault();
+    let d; try { d = JSON.parse(box.value); } catch {}
+    const list = d?.bubble === 1 && Array.isArray(d.nodes) ? d.nodes.filter(n => n && /^[\w-]{1,60}$/.test(n.id)).slice(0, 5000) : [];
+    if (!list.length) return toast('That isn’t a full backup. Copy the whole thing and try again.');
+    for (const n of list) put({...n, kind: n.id === 'root' ? 'root' : n.kind === 'root' ? 'note' : n.kind, imgs: N.get(n.id)?.imgs}, n.id);
+    save(...list.map(n => n.id)); if (d.look) { readLook({...d.look, c: d.look.c || {}}); saveLook(); }
+    build(1); shut(); fitAll(); toast('Your backup is in.');
+  }}, h('p', {}, 'Copy this and keep it somewhere safe, like your notes. It holds every dot except pictures.'), field('Your backup', out),
+    h('div', {className: 'row'}, h('button', {type: 'button', className: 'go', onclick: () => navigator.clipboard.writeText(code).then(() => toast('Copied.'), () => { out.focus(); toast('Select the text and copy it.'); })}, 'Copy backup')),
+    field('Bring one back', box), h('div', {className: 'row'}, h('button', {}, 'Load backup'), h('button', {type: 'button', onclick: () => open('root', true)}, 'Cancel'))));
+}
+function remove(n) {
+  const kept = reach(n.id), all = reach(), gone = nodes.filter(o => o !== n && all.has(o.id) && !kept.has(o.id));
+  panel('Delete ' + n.name + '?', null, h('div', {className: 'form'}, h('p', {}, gone.length ? `This also deletes the ${gone.length === 1 ? 'dot' : gone.length + ' dots'} that only hang${gone.length === 1 ? 's' : ''} from it. Dots shared with other titles stay.` : 'Nothing else goes with it.'),
+    h('div', {className: 'row'}, h('button', {className: 'go', onclick: () => {
+      jobs.get(n.id)?.abort();
+      const ids = new Set([n.id, ...gone.map(o => o.id)]), touched = nodes.filter(o => ids.has(o.id) || o.links.some(l => ids.has(l.to))), was = touched.map(o => [o.id, structuredClone(body(o))]);
+      for (const o of touched) ids.has(o.id) ? N.delete(o.id) : o.links = o.links.filter(l => !ids.has(l.to));
+      save(...touched.map(o => o.id)); shut(); build(.3); fitAll();
+      toast('Deleted ' + n.name + '.', () => { was.forEach(([id, d]) => put(d, id)); save(...was.map(w => w[0])); build(); fitAll(); });
+    }}, 'Delete'), h('button', {onclick: () => open(n.id, true)}, 'Keep it'))));
+}
+function finder() {
+  const q = h('input', {type: 'text', id: 'q', placeholder: 'Search your bubble'}), out = h('ul', {className: 'links'}), chips = h('div', {className: 'row'});
+  const run = () => {
+    const s = q.value.trim().toLowerCase(), hits = nodes.filter(n => n.kind !== 'root' && (!s || [n.name, n.about, n.note, n.type, ...n.facts.map(f => f.v)].join(' ').toLowerCase().includes(s)))
+      .sort((a, b) => (b.name.toLowerCase().includes(s) - a.name.toLowerCase().includes(s)) || (b.kind === 'title') - (a.kind === 'title') || radius(b) - radius(a));
+    out.replaceChildren(...hits.slice(0, 80).map(n => h('li', {}, h('button', {onclick: () => { look.hide = look.hide.filter(k => k !== n.kind); open(n.id); }}, dot(color(n)), n.name, h('span', {}, KINDS[n.kind][0])))), hits.length ? hits.length > 80 ? h('li', {}, `${hits.length - 80} more. Keep typing to narrow it down.`) : '' : h('li', {}, 'Nothing matches that yet.'));
+  };
+  const flip = () => chips.replaceChildren(...Object.keys(KINDS).filter(k => k !== 'root' && nodes.some(n => n.kind === k)).map(k => h('button', {'aria-pressed': String(!look.hide.includes(k)), onclick: () => { look.hide = look.hide.includes(k) ? look.hide.filter(x => x !== k) : [...look.hide, k]; saveLook(); flip(); }}, KINDS[k][0] + ' ' + nodes.filter(n => n.kind === k).length)));
+  picked = null; q.oninput = run; run(); flip();
+  panel('Find', null, h('div', {className: 'form'}, q), h('h3', {}, 'Show on the web'), chips, out);
+}
+function looks() {
+  const re = (heat = .5) => { saveLook(); build(heat); }, slide = (label, k, min, max) => field(label, h('input', {type: 'range', min, max, step: .05, value: look[k], oninput: e => { look[k] = +e.target.value; re(.3); }}));
+  const tint = (label, get, set) => h('label', {}, h('input', {type: 'color', value: get(), oninput: e => { set(e.target.value); saveLook(); }}), label);
+  const again = fn => k => { fn(k); re(); looks(); }, y = sheet.scrollTop;
+  picked = null;
+  panel('Look', null, h('div', {className: 'form'},
+    h('h3', {}, 'Style'), h('div', {className: 'row themes'}, Object.entries(THEMES).map(([name, t]) => h('button', {onclick: () => { Object.assign(look, {layout: 'web'}, structuredClone(t)); re(); looks(); fitAll(); }}, dot(t.c.title), dot(t.c.story), name))),
+    h('h3', {}, 'Shape'), seg({web: 'Web', orbit: 'Rings', spiral: 'Spiral'}, look.layout, k => { look.layout = k; re(1); looks(); fitAll(); }),
+    h('h3', {}, 'Dots'), seg({glow: 'Glow', flat: 'Flat', bubble: 'Bubble'}, look.dot, again(k => look.dot = k)),
+    h('h3', {}, 'Lines'), seg({0: 'Straight', 1: 'Curved'}, String(+look.curve), again(k => look.curve = k === '1')),
+    slide('Dot size', 'size', .5, 2.2), slide('Space between dots', 'space', .5, 2.2), slide('Line strength', 'weight', .3, 2.5),
+    !calm && seg({1: 'Drifting', 0: 'Still'}, String(+look.drift), again(k => look.drift = k === '1')),
+    h('h3', {}, 'Colours'), h('div', {className: 'swatches'}, tint('Background', () => look.bg, v => look.bg = v), tint('Lines', () => look.line, v => look.line = v), Object.keys(KINDS).map(k => tint(KINDS[k][0], () => look.c[k], v => look.c[k] = v))),
+    nodes.some(n => n.px != null) && h('button', {onclick: () => { const p = nodes.filter(n => n.px != null); p.forEach(n => { delete n.px; delete n.py; }); save(...p.map(n => n.id)); re(1); looks(); fitAll(); }}, 'Let every moved dot float again'),
+    FREE && h('p', {}, 'Info comes from Wikipedia, Wikidata, AniList, TVmaze and YouTube. Each dot links to its source.')));
+  sheet.scrollTop = y;
+}
+
+/* ---------- pictures ---------- */
+async function shrink(file) {
+  try {
+    const b = await createImageBitmap(file), s = Math.min(1, 1400 / Math.max(b.width, b.height)), c = h('canvas', {width: Math.round(b.width * s), height: Math.round(b.height * s)});
+    c.getContext('2d').drawImage(b, 0, 0, c.width, c.height);
+    return await new Promise(r => c.toBlob(r, 'image/jpeg', .85)) || file;
+  } catch { return file; }
+}
+async function keep(files) {
+  const ids = [];
+  for (const f of files) try {
+    if (!assets) throw 0;
+    const small = await shrink(f), {id} = await assets.upload(small);
+    pics[id] = {local: URL.createObjectURL(small)}; ids.push(id);
+  } catch (e) { toast(e?.message && e.code === 'unsupported_type' ? e.message : 'That picture didn’t save.'); }
+  return ids;
+}
+
+/* ---------- filling dots without Claude: free, open sources and plain text rules ---------- */
+// On claude.ai a page can't contact other sites, so there Claude does this job. Anywhere else the page looks things up itself.
+const FREE = !window.claude;
+const canFill = () => FREE || !!sample;
+const wait = ms => new Promise(r => setTimeout(r, ms));
+const fetchJSON = async (url, signal, opts) => { const r = await fetch(url, {signal, ...opts}); if (!r.ok) throw {code: 'http' + r.status}; return r.json(); };
+const api = (site, q, signal) => fetchJSON(`https://${site}/w/api.php?format=json&formatversion=2&origin=*&` + new URLSearchParams(q), signal);
+const wiki = (q, signal) => api('en.wikipedia.org', {action: 'query', redirects: 1, ...q}, signal), data = (q, signal) => api('www.wikidata.org', q, signal);
+const PAGE = {prop: 'description|pageprops|pageimages', ppprop: 'wikibase_item', piprop: 'thumbnail', pithumbsize: 400, pilicense: 'any'};
+const norm = s => s.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase().replace(/["“][^"”]*["”]/g, ' ').replace(/&/g, 'and').replace(/[^\p{L}\p{N}]+/gu, ' ').trim().replace(/^(the|an|a) /, '');
+const bare = t => t.replace(/ \([^)]*\)$/, ''), cap = s => s && s[0].toUpperCase() + s.slice(1);
+const WATCHY = /\b(film|films|movie|series|miniseries|serial|sitcom|anime|manga|game|show|cartoon|documentary|special|ova|franchise|musical|web series)\b/i;
+const NOTIT = /\b(director|programmer|designer|developer|company|actor|actress|character|characters|soundtrack|album|song|single|episode|season|list|modifications|genre|award|player|singer|writer|author|magazine|novel|person|channel|network|born)\b/i;
+
+async function search(words, signal) {
+  const hint = words.match(/\b(movie|film|game|show|series|anime|cartoon)\b/i)?.[0].toLowerCase().replace('movie', 'film').replace('show', 'series'), w = norm(words), w2 = norm(words.replace(/\b(the )?(movie|film|game|show|tv|series|anime|cartoon)\b/gi, ''));
+  const sets = await Promise.all([wiki({generator: 'search', gsrsearch: words, gsrlimit: 10, ...PAGE}, signal), wiki({generator: 'prefixsearch', gpssearch: words, gpslimit: 8, ...PAGE}, signal)]);
+  const all = new Map();
+  for (const s of sets) for (const p of s.query?.pages || []) if (!all.has(p.pageid) || all.get(p.pageid).index > p.index) all.set(p.pageid, p);
+  for (const p of all.values()) {
+    const t = norm(bare(p.title)), d = p.description || '';
+    p.exact = t === w || t === w2;
+    p.score = (t === w ? 7 : t === w2 ? 6 : t.startsWith(w) || w.startsWith(t + ' ') ? 2 : 0) + (WATCHY.test(d) ? 4 : -5) - (NOTIT.test(d) ? 6 : 0) + (hint && (d + p.title).toLowerCase().includes(hint) ? 3 : 0) - p.index * .3 - (/franchise/i.test(d) ? 1.5 : 0);
+  }
+  return [...all.values()].filter(p => p.score > 0).sort((a, b) => b.score - a.score);
+}
+const pageOf = async (title, signal) => (await wiki({titles: title, ...PAGE}, signal)).query?.pages?.find(p => !p.missing);
+async function pageOfItem(q, signal) {
+  const t = (await data({action: 'wbgetentities', ids: q, props: 'sitelinks', sitefilter: 'enwiki'}, signal)).entities?.[q]?.sitelinks?.enwiki?.title;
+  return t && pageOf(t, signal);
+}
+
+// Many sites' ids are listed in Wikidata, so a link from one of them names the exact title.
+const IDS = [[/imdb\.com\/(?:\w\w\/)?title\/(tt\d+)/, 'P345'], [/netflix\.com\/(?:[\w-]+\/)?title\/(\d+)/, 'P1874'], [/steampowered\.com\/app\/(\d+)/, 'P1733'], [/letterboxd\.com\/film\/([\w-]+)/, 'P6127'],
+  [/rottentomatoes\.com\/((?:m|tv)\/[\w-]+)/, 'P1258'], [/myanimelist\.net\/anime\/(\d+)/, 'P4086'], [/anilist\.co\/anime\/(\d+)/, 'P8729'], [/themoviedb\.org\/movie\/(\d+)/, 'P4947'], [/themoviedb\.org\/tv\/(\d+)/, 'P4983']];
+async function readLink(url, signal) {
+  for (const [re, prop] of IDS) {
+    const id = url.match(re)?.[1];
+    if (!id) continue;
+    const q = (await data({action: 'query', list: 'search', srsearch: `haswbstatement:${prop}=${id}`, srlimit: 1}, signal)).query?.search?.[0]?.title, page = q && await pageOfItem(q, signal);
+    if (page) return {page};
+  }
+  const u = new URL(url), en = url.match(/\/\/en\.(?:m\.)?wikipedia\.org\/wiki\/([^?#]+)/)?.[1];
+  if (en) return {page: await pageOf(decodeURIComponent(en), signal)};
+  if (/youtube\.com|youtu\.be|vimeo\.com|tiktok\.com/.test(u.hostname)) {
+    const v = await fetchJSON((/tiktok/.test(u.hostname) ? 'https://www.tiktok.com/oembed?url=' : 'https://noembed.com/embed?url=') + encodeURIComponent(url), signal).catch(e => { if (e?.name === 'AbortError') throw e; });
+    return v?.title ? {video: v} : {};
+  }
+  const slug = decodeURIComponent(u.pathname.split('/').filter(s => /[a-z]{3}/i.test(s)).pop() || '').replace(/\.\w+$/, '').replace(/[-_+]+/g, ' ').replace(/\b\d{5,}\b/g, '').trim();
+  return slug ? {words: slug} : {};
+}
+
+/* reading plain text */
+const sentences = t => (window.Intl?.Segmenter ? [...new Intl.Segmenter('en', {granularity: 'sentence'}).segment(t)].map(s => s.segment) : t.match(/[^.!?]+[.!?]+["”’)]*\s*/g) || [t]).map(s => s.trim()).filter(Boolean)
+  .reduce((out, s) => { /\b(Mr|Mrs|Ms|Dr|St|Jr|Sr|vs|Lt|Sgt|Capt|Prof)\.$/.test(out.at(-1) || '') ? out[out.length - 1] += ' ' + s : out.push(s); return out; }, []);
+const brief = (t, n = 2, max = 420) => { let out = ''; for (const s of sentences(t).slice(0, n)) if (!out || (out + s).length < max) out += (out && ' ') + s; return out.slice(0, 700); };
+function sections(text) { // {heading: body}, with a heading's subsections folded in
+  const parts = text.split(/\n*^(=+) *(.+?) *\1$\n*/m), out = {'': parts[0]};
+  let top = '';
+  for (let i = 1; i < parts.length; i += 3) { if (parts[i].length === 2) { top = parts[i + 1]; out[top] = ''; } out[top] = (out[top] + '\n' + (parts[i + 2] || '')).trim(); }
+  return out;
+}
+const pickSection = (secs, re) => Object.keys(secs).filter(k => re.test(k)).map(k => secs[k]).find(b => b.length > 80) || '';
+const RANK = /^(Mr|Mrs|Ms|Dr|The|General|Captain|King|Queen|Prince|Princess|Professor|Sir|Lord|Lady|Agent|Detective|Officer|Uncle|Aunt|Big|Old|Young|Iron|Black|Doctor)\b\.?/;
+const short = name => { const n = name.replace(/\s*["“][^"”]*["”]/g, ''), f = n.split(' ')[0]; return RANK.test(n) || f.length < 3 ? n : f; };
+const says = (text, name) => new RegExp('(^|[^\\p{L}])' + short(name).replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '(?![\\p{L}])', 'gu');
+const count = (text, name) => (text.match(says(text, name)) || []).length;
+const SKIP = new Set('The A An He She It They We You I His Her Its Their Our This That These Those When While After Before As At On In Of To For From With Without Upon Once During Meanwhile Later Eventually However Although Because Since Despite Following Soon Then There Here Now If But And Or So Not No Yes All Some Many Most One Two Three Four Five Six Both Each Another Other Several Unable Unbeknownst Using Seeing Having Being Having January February March April May June July August September October November December Monday Tuesday Wednesday Thursday Friday Saturday Sunday American English British Japanese'.split(' '));
+function names(text) { // the people and things a text keeps naming
+  const found = new Map();
+  for (const s of sentences(text)) for (const m of s.matchAll(/\p{Lu}[\p{L}’'-]+(?: (?:of |the )?\p{Lu}[\p{L}’'-]+){0,2}/gu)) {
+    const words = m[0].replace(/['’]s$/, '').split(' '), lead = SKIP.has(words[0]); if (lead) words.shift();
+    const n = words.join(' '); if (n.length < 3 || SKIP.has(n) || /^(of|the) /.test(n)) continue;
+    const f = found.get(n) || {n: 0, mid: 0}; f.n++; if (m.index > 0) f.mid++; found.set(n, f);
+  }
+  const list = [...found].filter(([, f]) => f.mid && f.n > 1 || f.n > 2).sort((a, b) => b[1].n - a[1].n).map(([n]) => n);
+  return list.filter(n => !list.some(o => o !== n && o.startsWith(n + ' ')));
+}
+function headline(s) { // "After the crash, Rick wakes alone in a hospital, where..." -> "Rick wakes alone in a hospital"
+  let t = s.replace(/\([^)]*\)/g, '').replace(/["“”]/g, '').replace(/\s+/g, ' ').replace(/[.!?]+$/, '');
+  for (let i = 0; i < 2; i++) { const cut = t.replace(/^(After|When|While|As|On|In|At|During|Once|Because|To|Since|Although|Upon|Before|With|Following|Later|Sometime later|Meanwhile|However|Eventually|Soon|Now|Unable|Despite|By|\p{Lu}\p{Ll}+ing|Years later|The next day|Finally|Instead|There)\b[^,]*, */u, ''); if (cut.split(' ').length > 2) t = cut; }
+  t = t.replace(/^(\p{Lu}[^,]{1,40}), (?:a|an|the|his|her|their|who|another|now|one)\b[^,]*, /u, '$1 '); // drop "Peeta, a baker's son,"
+  t = t.split(/[,;:]| [-–—] | where | who | whom | while | whilst | which | before | after | when | but | because | so that | as (?:they|he|she|it|the) | and (?=\p{Ll}+s )/u)[0];
+  const w = t.trim().split(' ').slice(0, 8);
+  while (w.length > 2 && /^(the|a|an|of|to|with|and|or|his|her|their|its|in|into|for|by|from|on|at|as|that|is|are|was|be|about|over|through|using|he|she|they|it|who|has|have|had)$/i.test(w.at(-1))) w.pop();
+  return cap(w.join(' '));
+}
+function moments(plot, want, cast) { // the plot cut into even stretches, with the most telling sentence of each
+  const all = plot.split('\n').filter(p => p.length > 60).flatMap(sentences).filter(s => s.length > 25), k = Math.min(want, Math.ceil(all.length / 2)), out = [];
+  for (let i = 0; i < k; i++) {
+    const a = Math.floor(i * all.length / k), part = all.slice(a, Math.floor((i + 1) * all.length / k));
+    const rate = (s, j) => Math.min(3, cast.filter(c => count(s, c)).length) - (/^(He|She|They|It|This|His|Her|The two|The party|The group|These|Both)\b/.test(s) ? 2 : 0) - (s.length > 240 ? 1 : 0) - (headline(s).split(' ').length < 3 ? 4 : 0) + (cast.some(c => headline(s).startsWith(short(c))) ? 1 : 0) - j * .15;
+    const best = part.map((s, j) => [rate(s, j), j]).sort((x, y) => y[0] - x[0])[0][1], near = part.slice(best, best + 2).join(' ');
+    out.push({name: headline(part[best]), text: near.length < 480 ? near : part[best]});
+  }
+  return out;
+}
+const safe = (plot, status) => { const p = plot.split('\n').filter(x => x.length > 60); return status === 'want' ? brief(p[0] || '', 2) : status === 'now' ? p.slice(0, Math.ceil(p.length / 2)).join('\n') : p.join('\n'); };
+
+function castList(text) { // lines like "Jack Black as Steve, a former salesman" or "Joyce: a mother of two"
+  const out = [];
+  for (const line of text.split('\n')) {
+    let m = line.match(/^(\p{Lu}[\p{L}'’.-]*(?: (?:\p{Lu}[\p{L}'’.-]*|de|la|van|von|der|del|el|al|bin)){0,4})(?: \([^)]*\))? as (?:the voice of |the voices of )?(\p{Lu}.+)$/u), actor = m?.[1], rest = m?.[2];
+    if (!m) { m = line.match(/^(\p{Lu}[^:–—.]{1,40}?)(?: \([^)]*\))?(?:: | [–—] )(.{15,})$/u); if (!m || m[1].split(' ').length > 5) continue; rest = m[1] + ', ' + m[2]; actor = m[2].match(/(?:voiced|played|portrayed) by ([\p{Lu}][\p{L}'’.\-]+(?: [\p{Lu}][\p{L}'’.\-]+){1,2})/u)?.[1]; }
+    const cut = rest.search(/,| \(|:| [–—-] | and |\. | \/ /), name = (cut < 0 ? rest : rest.slice(0, cut)).trim().replace(/[.]$/, '');
+    if (!name || name.split(' ').length > 6 || /^(Himself|Herself|Themselves|The voice|Additional)/.test(name)) continue;
+    const about = cut < 0 ? '' : rest.slice(cut).replace(/^\s*\([^)]*\)/, '').replace(/^[\s,:–—-]+/, '');
+    out.push({name, actor: actor && actor.split(' ').length < 6 ? actor : '', about: about.length > 12 ? cap(brief(about, 2)) : ''});
+  }
+  return out;
+}
+
+const WD = 'https://www.wikidata.org/wiki/';
+async function facts(q, signal) { // Wikidata's structured side: makers, genres, roles, places
+  const c = q ? (await data({action: 'wbgetentities', ids: q, props: 'claims'}, signal)).entities?.[q]?.claims || {} : {};
+  const items = (p, n = 9) => (c[p] || []).filter(x => x.rank !== 'deprecated').map(x => x.mainsnak?.datavalue?.value?.id).filter(Boolean).slice(0, n), val = p => c[p]?.[0]?.mainsnak?.datavalue?.value;
+  const roles = (c.P161 || []).concat(c.P725 || []).slice(0, 14).map(x => ({actor: x.mainsnak?.datavalue?.value?.id, q: x.qualifiers?.P453?.[0]?.datavalue?.value?.id, name: x.qualifiers?.P4633?.[0]?.datavalue?.value})).filter(r => r.actor && (r.q || r.name));
+  const want = {genre: items('P136', 4), director: items('P57', 2), creator: items('P170', 2), developer: items('P178', 2), studio: items('P272', 2), network: items('P449', 1), series: [...items('P8345', 1), ...items('P179', 1)], based: items('P144', 1), people: items('P674', 12), place: items('P840', 2), subject: items('P921', 3), platform: items('P400', 4)};
+  const ids = [...new Set([...Object.values(want).flat(), ...roles.flatMap(r => [r.actor, r.q])].filter(Boolean))].slice(0, 50);
+  const got = ids.length ? (await data({action: 'wbgetentities', ids: ids.join('|'), props: 'labels|descriptions', languages: 'en|mul'}, signal)).entities || {} : {};
+  const item = id => { const e = got[id], name = e?.labels?.en?.value || e?.labels?.mul?.value; return name && {q: id, name, about: cap(e.descriptions?.en?.value || '')}; };
+  const out = Object.fromEntries(Object.entries(want).map(([k, v]) => [k, v.map(item).filter(Boolean)]));
+  out.roles = roles.map(r => ({name: item(r.q)?.name || r.name, q: r.q, actor: item(r.actor)?.name})).filter(r => r.name);
+  out.year = String(val('P577')?.time || val('P580')?.time || '').slice(1, 5); out.seasons = +val('P2437')?.amount || 0; out.episodes = +val('P1113')?.amount || 0;
+  return out;
+}
+const ANI = `query($s:String){Media(search:$s,type:ANIME,sort:SEARCH_MATCH){siteUrl title{romaji english}description(asHtml:false)genres coverImage{large}studios(isMain:true){nodes{name}}tags{name rank isMediaSpoiler}characters(sort:[ROLE,RELEVANCE],perPage:12){edges{node{name{full}description(asHtml:false)image{medium}}}}}}`;
+async function anime(name, signal) {
+  const m = (await fetchJSON('https://graphql.anilist.co', signal, {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({query: ANI, variables: {s: name}})})).data?.Media, w = norm(name);
+  return m && [m.title.english, m.title.romaji].some(t => t && (norm(t).startsWith(w) || w.startsWith(norm(t)))) ? m : null;
+}
+const plain = t => (t || '').replace(/~!.*?!~/gs, '').replace(/<[^>]+>/g, ' ').replace(/__[^_]+:__[^\n]*/g, '').replace(/\[([^\]]*)\]\([^)]*\)/g, '$1').replace(/[_*]{1,3}/g, '').replace(/\(Source:.*/s, '').replace(/[ \t]+/g, ' ').trim();
+const maybe = p => p.catch(e => { if (e?.name === 'AbortError') throw e; return null; }); // one source being down never stops the rest
+
+// Turns one title into the same lines Claude would write, so both roads share the code that draws them.
+async function* titleDots(n, page, signal, more) {
+  const url = 'https://en.wikipedia.org/wiki/' + encodeURIComponent(page.title.replace(/ /g, '_')), q = page.pageprops?.wikibase_item, desc = page.description || '', name = bare(page.title);
+  const twin = q && nodes.find(o => o !== n && o.kind === 'title' && o.q === q);
+  if (twin) { yield {t: 'same', id: twin.id}; return; }
+  const [txt, f, ani] = await Promise.all([wiki({prop: 'extracts', explaintext: 1, titles: page.title}, signal), maybe(facts(q, signal)), /anime|manga|japanese/i.test(desc) ? maybe(anime(name, signal)) : null]);
+  const F = f || {genre: [], director: [], creator: [], developer: [], studio: [], network: [], series: [], based: [], people: [], place: [], subject: [], platform: [], roles: []};
+  const secs = sections(txt.query?.pages?.[0]?.extract || ''), lead = secs[''].trim();
+  const full = pickSection(secs, /^(plot|synopsis|story|premise|summary|overview|plot summary|series overview|setting and plot|narrative)\b/i) || pickSection(secs, /plot|synopsis|premise|story/i) || pickSection(secs, /gameplay/i) || plain(ani?.description) || lead;
+  const plot = safe(full, n.status), kind = /anime/i.test(desc) || ani && /manga/i.test(desc) ? 'Anime' : /game/i.test(desc) ? 'Game' : /film/i.test(desc) ? 'Movie' : /miniseries|series|sitcom|show/i.test(desc) ? 'Series' : 'Title';
+  const src = [{url, title: 'Wikipedia: ' + page.title + ' (CC BY-SA)'}, ...(ani?.siteUrl ? [{url: ani.siteUrl, title: 'AniList'}] : []), ...(f && q ? [{url: WD + q, title: 'Wikidata'}] : [])];
+  const list = a => a.map(x => x.name).join(', ');
+  yield {t: 'title', name, type: kind, year: desc.match(/\b(18|19|20)\d\d\b/)?.[0] || F.year, about: brief(lead, 2), q, page: page.title, pic: ani?.coverImage?.large || page.thumbnail?.source, src,
+    facts: [['Directed by', list(F.director)], ['Created by', list(F.creator)], ['Made by', list(F.developer.length ? F.developer : F.studio)], ['Network', list(F.network)], ['Seasons', F.seasons || ''], ['Episodes', F.episodes || ''], ['Plays on', list(F.platform)]].filter(x => x[1] && !n.facts.some(o => o.k === x[0]))};
+
+  // who is in it: the article's cast list, Wikidata's roles, AniList, and names the plot keeps using
+  let cast = castList(pickSection(secs, /cast|character/i));
+  const add = c => { const k = norm(c.name), old = cast.find(o => norm(o.name) === k || norm(short(o.name)) === k && !k.includes(' ')); old ? Object.assign(old, {q: old.q || c.q, actor: old.actor || c.actor, about: old.about || c.about, pic: old.pic || c.pic}) : cast.push(c); };
+  for (const e of ani?.characters?.edges || []) add({name: e.node.name.full, about: brief(plain(e.node.description), 2), pic: e.node.image?.medium});
+  F.roles.forEach(add); F.people.forEach(p => add({...p, about: ''}));
+  if (cast.length < 3 && kind === 'Series') { const tv = await maybe(fetchJSON('https://api.tvmaze.com/singlesearch/shows?embed=cast&q=' + encodeURIComponent(name), signal)); if (tv && norm(tv.name) === norm(name)) { tv._embedded?.cast?.slice(0, 10).forEach(c => add({name: c.character.name, actor: c.person.name})); src.push({url: tv.url, title: 'TVmaze (CC BY-SA)'}); } }
+  if (cast.length < 3) names(full).filter(x => norm(x) !== norm(name) && !F.place.some(p => p.name === x)).slice(0, 5).forEach(x => add({name: x}));
+  const have = new Set(more ? [...near.get(n.id).keys()].map(i => norm(N.get(i).name)) : []), fresh = o => !have.has(norm(o.name));
+  cast = cast.filter((c, i) => c.name && !/^young /i.test(c.name) && cast.findIndex(o => norm(o.name) === norm(c.name)) === i).map((c, i) => ({...c, n: count(full, c.name), i})).sort((a, b) => Math.min(b.n, 12) - Math.min(a.n, 12) || a.i - b.i);
+  const few = little() && !more, chars = cast.filter(fresh).slice(0, few ? 3 : 6), ids = new Map(), told = sentences(plot.replace(/\n/g, ' '));
+  let i = 0;
+  const dot = (o, kindOf, links) => { const id = 'd' + i++; ids.set(norm(o.name), id); return {t: 'dot', id, kind: kindOf, name: o.name, about: o.about, q: o.q, pic: o.pic, src: src.slice(0, 1), links, facts: o.facts || []}; };
+  for (const c of chars) yield dot({...c, about: c.about || told.find(s => count(s, c.name)) || '', facts: c.actor ? [['Played by', c.actor]] : []}, 'character', [['T', 'in it']]);
+  // two characters who keep turning up in the same sentence belong together
+  const pairs = [];
+  for (let a = 0; a < chars.length; a++) for (let b = a + 1; b < chars.length; b++) { const k = told.filter(s => count(s, chars[a].name) && count(s, chars[b].name)).length; if (k > 1) pairs.push([k, chars[a], chars[b]]); }
+  for (const [, a, b] of pairs.sort((x, y) => y[0] - x[0]).slice(0, 6)) yield {t: 'link', from: ids.get(norm(a.name)), to: ids.get(norm(b.name)), why: 'share scenes'};
+
+  const old = more ? [...near.get(n.id).keys()].some(k => N.get(k).kind === 'story') : false, told2 = nodes.filter(o => o.kind === 'story').map(o => o.about || '');
+  let prev = '';
+  for (const m of moments(plot, n.status === 'want' ? 2 : few ? 3 : more ? 10 : 6, cast.slice(0, 10).map(c => c.name)).filter(m => !told2.some(t => t.includes(m.text.slice(0, 50))))) {
+    const who = chars.filter(c => count(m.text, c.name)).slice(0, 4).map(c => [ids.get(norm(c.name)), 'in this moment']);
+    const d = dot({name: m.name, about: m.text}, 'story', [old ? ['T', 'another moment'] : prev ? [prev, 'happens after'] : ['T', 'how it starts'], ...who]);
+    prev = d.id; yield d;
+  }
+  const genre = g => cap(g.replace(/ (film|films|television series|television program|video game|video games|game|anime and manga|anime|fiction series|series)$/i, '').replace(/^(film|television series) based on.*/i, '')), seen = new Set();
+  const themes = [...(ani?.genres || []), ...F.genre.map(g => genre(g.name)), ...F.subject.map(s => cap(s.name)), ...(ani?.tags || []).filter(t => !t.isMediaSpoiler && t.rank > 80).map(t => t.name)].filter(g => g && g.length < 30 && !seen.has(norm(g)) && seen.add(norm(g)) && !have.has(norm(g)));
+  for (const g of themes.slice(0, few ? 2 : 3)) yield dot({name: g}, 'theme', [['T', 'the feel of it']]);
+  for (const s of F.series) if (norm(s.name) !== norm(name)) { const t = nodes.find(o => o !== n && o.kind === 'title' && norm(o.name) === norm(s.name)); yield t ? {t: 'link', from: 'T', to: t.id, why: 'same world'} : dot(s, 'theme', [['T', 'part of it']]); }
+  for (const b of F.based) { const t = nodes.find(o => o.q === b.q); if (t) yield {t: 'link', from: 'T', to: t.id, why: 'based on it'}; }
+  const made = [...F.director.map(m => [m, 'directed it']), ...F.creator.map(m => [m, 'created it']), ...F.developer.map(m => [m, 'made the game']), ...F.studio.map(m => [m, 'produced it']), ...(ani?.studios?.nodes || []).map(m => [m, 'animated it'])].filter(([m]) => fresh(m));
+  for (const [m, why] of made.filter((m, k) => made.findIndex(o => norm(o[0].name) === norm(m[0].name)) === k).slice(0, few ? 1 : 3)) yield dot(m, 'maker', [['T', why]]);
+  if (!few) {
+    for (const p of F.place.filter(fresh)) yield dot(p, 'place', [['T', 'where it happens']]);
+    for (const c of chars.filter(c => c.actor).slice(0, 3)) yield dot({name: c.actor}, 'maker', [[ids.get(norm(c.name)), 'plays them'], ['T', 'stars in it']]);
+  }
+}
+async function* videoDots(n, v) {
+  yield {t: 'title', name: v.title, type: 'Video', about: '', pic: v.thumbnail_url, facts: [['Channel', v.author_name || '']].filter(f => f[1]), src: []};
+  if (v.author_name) yield {t: 'dot', id: 'c', kind: 'maker', name: v.author_name, links: [['T', 'made this video']]};
+  const t = ' ' + norm(v.title) + ' ';
+  for (const o of nodes) if (o !== n && /title|character|theme|group/.test(o.kind) && norm(o.name).length > 3 && t.includes(' ' + norm(o.name) + ' ')) yield {t: 'link', from: 'T', to: o.id, why: 'it’s about this'};
+}
+async function* textDots(n, text) { // from anything pasted in
+  const who = names(text).filter(x => norm(x) !== norm(n.name)).slice(0, 7), all = sentences(text.replace(/\n/g, ' ')), ids = new Map();
+  for (const [i, x] of who.entries()) { ids.set(x, 'd' + i); yield {t: 'dot', id: 'd' + i, kind: 'character', name: x, about: all.find(s => count(s, x)), links: [['T', 'in it']]}; }
+  let prev = '';
+  for (const [i, m] of moments(text.split('\n').some(p => p.length > 60) ? text : text.replace(/\n/g, ' ').padEnd(61), Math.max(1, Math.min(7, Math.round(all.length / 2))), who).entries()) {
+    yield {t: 'dot', id: 'm' + i, kind: 'story', name: m.name, about: m.text, links: [prev ? [prev, 'happens after'] : ['T', 'how it starts'], ...who.filter(x => count(m.text, x)).slice(0, 4).map(x => [ids.get(x), 'in this moment'])]}; prev = 'm' + i;
+  }
+}
+async function* lookup(n, words, url, page, signal) {
+  if (url && !page) { const got = await readLink(url, signal); if (got.video) return yield* videoDots(n, got.video); page = got.page; words = words || got.words; }
+  let note = '';
+  if (!page && words) {
+    const say = words.replace(/^(i |we |just |have |finally )*(watched|watching|saw|played|playing|finished|started|watch|play) /i, '');
+    let hits = await search(say.slice(0, 200), signal);
+    if (!hits[0]?.exact) { const cut = say.search(/[,.;!?]| with my | and i | because /i); if (cut > 1) { const h = await search(say.slice(0, cut), signal); if (h.length) { hits = h; note = cap(say.slice(cut).replace(/^[,.;!?\s]+/, '')); } } }
+    page = hits[0];
+  }
+  if (!page) return yield {t: 'unsure', ask: 'I couldn’t find that one.'};
+  if (note) yield {t: 'title', note};
+  yield* titleDots(n, page, signal);
+}
+async function* deeper(n, signal) { // Grow, for any dot
+  if (n.kind === 'title') { const page = n.page ? await pageOf(n.page, signal) : (await search(n.name, signal))[0]; return page ? yield* titleDots(n, page, signal, true) : yield {t: 'unsure', ask: 'I couldn’t find that one.'}; }
+  const home = [...near.get(n.id).keys()].map(i => N.get(i)).find(o => o.kind === 'title');
+  let page = n.q && await maybe(pageOfItem(n.q, signal));
+  if (!page) { const r = await wiki({generator: 'search', gsrsearch: n.name + (n.kind === 'character' && home ? ' ' + home.name : ''), gsrlimit: 5, ...PAGE}, signal); page = (r.query?.pages || []).sort((a, b) => a.index - b.index).find(p => norm(bare(p.title)) === norm(n.name) || n.kind !== 'story' && norm(p.title).startsWith(norm(n.name))); }
+  if (!page) return yield {t: 'unsure', ask: 'There’s no page about this one.'};
+  const text = (await wiki({prop: 'extracts', explaintext: 1, titles: page.title}, signal)).query?.pages?.[0]?.extract || '', lead = sections(text)[''];
+  yield {t: 'title', name: n.name, about: brief(lead, 3, 600) || n.about, q: page.pageprops?.wikibase_item, page: page.title, src: [{url: 'https://en.wikipedia.org/wiki/' + encodeURIComponent(page.title.replace(/ /g, '_')), title: 'Wikipedia: ' + page.title + ' (CC BY-SA)'}], ...(n.kind === 'character' && {pic: n.pic || page.thumbnail?.source})};
+  const flat = ' ' + norm(text) + ' ', hits = nodes.filter(o => o !== n && !/root|story|note/.test(o.kind) && norm(o.name).length > 4 && !near.get(n.id).has(o.id)).map(o => [flat.split(' ' + norm(o.name) + ' ').length - 1, o]).filter(h => h[0]).sort((a, b) => b[0] - a[0]);
+  for (const [, o] of hits.slice(0, 6)) yield {t: 'link', from: 'T', to: o.id, why: n.kind === 'maker' && o.kind === 'title' ? 'worked on it' : 'mentioned together'};
+}
+const feed = make => async (eat, signal) => { for await (const line of make(signal)) { eat(line); await wait(calm ? 0 : 130); if (signal.aborted) throw {code: 'cancelled'}; } };
+
+/* ---------- growing the web ---------- */
+const little = () => $('fill').value === 'little'; // small answers and no web search, except for links, which need one
+const jobs = new Map(); // title id -> AbortController
+function showJobs() {
+  $('jobs').replaceChildren(...[...jobs].map(([id, c]) => h('div', {}, h('span', {}, 'Growing ' + (N.get(id)?.name || 'a dot')), h('button', {type: 'button', onclick: () => c.abort()}, 'Stop'))));
+}
+const FORMAT = `Reply with one JSON object per line and nothing else: no code fence, no commentary, no blank lines, never a line break inside an object. Write everything in your own words, short and plain. Never quote dialogue, lyrics or reviews.`;
+const DOTS = `Dot lines: {"t":"dot","id":"a1","kind":"character|story|place|theme|maker","name":"max 5 words","about":"1-3 sentences","facts":[["Label","value"]],"links":[["ID","how they connect, max 8 words"]]}
+"links" is what makes the web, so be generous and exact. ID is "T" for the main dot, the id of a dot you already wrote (a1, a2...), or the id of an existing dot listed below.
+- story: a moment in the plot, in order. Link the first to T and each later one to the moment before it, plus the characters or places in it.
+- character: link to T, and to other characters with the real relationship (rival, brother, mentor).
+- theme: a short reusable idea such as "Survival" or "Found family". If one below fits, do not write a new dot: link to it instead.
+Line {"t":"link","from":"ID","to":"ID","why":"max 8 words"} joins two dots that already exist. Use it to connect this to the person's other titles whenever there is a true connection: same maker, same actor, same universe, same theme, similar character or plot.`;
+function known(main) {
+  const order = {title: 0, group: 1, theme: 2, maker: 3, character: 4, place: 5, story: 6, note: 9};
+  return nodes.filter(n => n !== main && n.kind !== 'root' && n.kind !== 'note').sort((a, b) => order[a.kind] - order[b.kind]).slice(0, 350).map(n => `${n.id} | ${n.kind} | ${n.name}`).join('\n') || '(none yet)';
+}
+const spoil = n => n.status === 'want' ? 'They have NOT watched this yet. No spoilers: only the premise and opening setup, at most 2 story dots.' : n.status === 'now' ? 'They are partway through. Keep to the setup and early story, and give away no late twists or the ending.' : 'They have watched it, so cover the whole story including the ending.';
+
+const ask = (main, prompt, files = []) => run(main, async (eat, signal) => {
+  let rest = '';
+  const parse = line => { line = line.trim().replace(/,$/, ''); if (line[0] === '{') { let d; try { d = JSON.parse(line); } catch { return; } eat(d); } };
+  const res = await sample(prompt, {signal, cache: false, ...(canSearch && (main.url || !little()) && {webSearch: true}), ...(files.length && canSee && {images: files}),
+    onText: ({delta}) => { const lines = (rest + delta).split('\n'); rest = lines.pop(); lines.forEach(parse); }});
+  parse(rest);
+  if (res.sources?.length && N.has(main.id)) { main.src = clean({src: [...main.src, ...res.sources.filter(s => !main.src.some(m => m.url === s.url))]}).src; save(main.id); }
+});
+// Takes lines from Claude or from the free sources and draws each one as it arrives.
+async function run(main, source) {
+  const stop = new AbortController(), ids = {T: main.id}, later = [], made = [];
+  let named = false, unsure = '', same = null;
+  jobs.set(main.id, stop); main.busy = true; showJobs(); refresh(); fitAll();
+  const find = id => N.get(ids[id] || id);
+  const eat = d => {
+    if (!N.has(main.id)) return;
+    if (d.t === 'unsure') unsure = str(d.ask, 200) || 'What is it called?';
+    else if (d.t === 'same' && N.get(str(d.id)) && str(d.id) !== main.id) same = str(d.id);
+    else if (d.t === 'title') {
+      named = true;
+      put({...body(main), ...d, kind: main.kind, links: main.links, imgs: main.imgs, url: main.url, note: main.note || d.note, name: d.name || main.name, status: main.status, rating: main.rating, at: main.at, facts: [...main.facts, ...(Array.isArray(d.facts) ? d.facts : [])]}, main.id);
+      save(main.id); build(.3); showJobs();
+    } else if (d.t === 'link') { const a = find(str(d.from)), b = find(str(d.to)); if (!a || !b) later.push([d.from, d.to, d.why]); else if (join(a, b, d.why)) { save(a.id); build(.3); } }
+    else if (d.t === 'dot' && made.length < 40) {
+      const key = str(d.name, 120).toLowerCase(), kind = KINDS[d.kind] && d.kind !== 'root' ? d.kind : 'note';
+      const twin = /theme|maker|place/.test(kind) && nodes.find(n => n.kind === kind && n.name.toLowerCase() === key) || str(d.q) && nodes.find(n => n.q === d.q && n.kind === kind), n = twin || put({...d, kind, links: [], at: Date.now() + made.length});
+      ids[str(d.id)] = n.id; if (!twin) made.push(n);
+      let tied = 0;
+      for (const l of Array.isArray(d.links) ? d.links : []) { const o = find(str(l?.[0])); if (!o) later.push([d.id, l?.[0], l?.[1]]); else if (join(n, o, l[1]) || o !== n) tied++; }
+      if (!tied) join(n, main);
+      save(n.id); build(.45); refresh();
+    }
+  };
+  try {
+    await source(eat, stop.signal);
+    if (same) { N.delete(main.id); save(main.id); toast(N.get(same).name + ' is already in your bubble.'); }
+    else if (unsure && !made.length) { toast(unsure + (main.kind === 'title' ? ' Open the dot and fix its name, then press Grow. Or press Use my text.' : ' You can press Use my text instead.')); }
+    else if (!made.length && !named) toast('Nothing new to add there.');
+  } catch (e) {
+    const off = /not_granted|sampling_disabled|not_declared|capability/.test(e?.code);
+    if (off) { sample = null; showMore(); }
+    if (e?.code !== 'cancelled' && e?.name !== 'AbortError') toast(FREE ? 'Couldn’t reach the info sites. Check your connection, then open the dot and press Grow.' : off ? 'Claude is off here, so you can fill dots in by hand.' : e?.code === 'rate_limited' ? 'You’ve hit a usage limit. The dot is saved, so grow it later.' : e?.code === 'refused' ? 'Claude couldn’t fill that one in. You can add dots by hand.' : 'Claude got cut off. Open the dot and press Grow to try again.');
+  }
+  for (const [a, b, why] of later) { const x = find(str(a)), y = find(str(b)); if (join(x, y, why)) save(x.id); }
+  delete main.busy; jobs.delete(main.id); showJobs(); build(.4);
+  if (same) open(same); else refresh();
+  needs = true;
+}
+function grow(n) {
+  if (FREE) return run(n, feed(signal => deeper(n, signal)));
+  const kin = [...near.get(n.id).keys()].map(i => N.get(i)).filter(o => o.kind !== 'root');
+  let top = n; if (n.kind !== 'title') { const seen = new Set([n.id]), q = [n.id]; for (const id of q) { if (N.get(id).kind === 'title') { top = N.get(id); break; } for (const o of near.get(id).keys()) if (!seen.has(o) && o !== 'root') { seen.add(o); q.push(o); } } }
+  ask(n, `You are growing a personal watch-list graph, a web of connected dots. Add more to one dot that already exists; it is "T".
+T: ${n.kind} "${n.name}"${top !== n ? ` from "${top.name}"` : ''}. ${n.about || ''}
+Already around it: ${kin.map(o => o.name).join('; ') || 'nothing'}. Do not repeat these.
+${spoil(top)}
+${n.about ? '' : n.kind === 'title' ? 'First write one line {"t":"title","name":"proper name","type":"Game|Movie|Series|Anime|Video|Show","year":"","about":"2-3 sentences","facts":[["Label","value"]]}.' : 'First write one line {"t":"title","name":"same name","about":"2-3 sentences","facts":[["Label","value"]]}.'}
+Then write ${little() ? '2 or 3' : n.kind === 'title' ? '6 to 10' : '3 to 6'} new dots that go deeper${n.kind === 'title' ? ', starting with story moments in order if there are none yet' : ' into this one dot, such as what happens to it, who it is tied to and why it matters'}.
+If you do not know what this is, write only {"t":"unsure","ask":"one short question"}.
+${DOTS}
+${FORMAT}
+
+Existing dots (id | kind | name):
+${known(n)}`);
+}
+
+/* ---------- adding ---------- */
+let as = 'done', into = 'root', waiting = [];
+function showMore() {
+  const busy = document.activeElement === $('what') || $('what').value || waiting.length || into !== 'root';
+  $('more').hidden = !busy;
+  $('as').replaceChildren(...Object.entries({...STATUS, group: 'Category'}).map(([k, t]) => h('button', {type: 'button', 'aria-pressed': String(k === as), onclick: () => { as = k; showMore(); $('what').focus(); }}, t)));
+  $('fill').hidden = !canFill() || as === 'group';
+  $('into').hidden = into === 'root' || !N.has(into); $('into').textContent = 'Into ' + (N.get(into)?.name || '') + ' ×';
+  $('pics').hidden = !waiting.length;
+  $('pics').replaceChildren(...waiting.map(w => h('span', {className: 'pic'}, h('img', {src: w.src, alt: ''}), h('button', {type: 'button', 'aria-label': 'Remove picture', onclick: () => { waiting = waiting.filter(x => x !== w); showMore(); }}, '×'))));
+}
+if (FREE) [...$('fill').options].forEach((o, i) => o.textContent = ['Fill in everything', 'Fill in a little', 'Just the dot'][i]);
+// Exact matches to tap while typing, so "Minecraft" can mean the game or the movie.
+let chosen = null, asked = 0, sugTimer;
+function suggest() {
+  const t = $('what').value.trim(), turn = ++asked;
+  clearTimeout(sugTimer);
+  if (!FREE || t.length < 2 || t.length > 80 || /https?:/i.test(t) || as === 'group' || $('fill').value === 'none') return $('sug').hidden = true;
+  sugTimer = setTimeout(async () => {
+    const hits = await search(t).catch(() => []);
+    if (turn !== asked) return;
+    $('sug').replaceChildren(...hits.slice(0, 4).map(p => h('li', {}, h('button', {type: 'button', onclick: () => { chosen = p; $('what').value = bare(p.title); $('add').requestSubmit(); }}, bare(p.title), h('span', {}, p.description)))));
+    $('sug').hidden = !hits.length; needs = true;
+  }, 300);
+}
+$('what').onfocus = showMore; $('what').oninput = () => { showMore(); suggest(); };
+$('what').onblur = () => setTimeout(() => { if (!$('add').contains(document.activeElement)) showMore(); }, 150);
+const mem = (k, v) => { try { return v === undefined ? localStorage.getItem(k) : localStorage.setItem(k, v); } catch { return null; } };
+if (['little', 'none'].includes(mem('fill'))) $('fill').value = mem('fill');
+$('fill').onchange = () => mem('fill', $('fill').value);
+$('into').onclick = () => { into = 'root'; showMore(); };
+$('pick').onclick = () => $('file').click();
+const take = files => { waiting.push(...[...files].filter(f => f.type.startsWith('image/')).map(file => ({file, src: URL.createObjectURL(file)}))); waiting = waiting.slice(0, 4); showMore(); };
+$('file').onchange = e => { take(e.target.files); e.target.value = ''; };
+$('what').onpaste = e => { if (e.clipboardData.files.length) { e.preventDefault(); take(e.clipboardData.files); } };
+document.ondragover = e => e.preventDefault();
+document.ondrop = e => { e.preventDefault(); if (N.has('root')) take(e.dataTransfer.files); };
+$('add').onsubmit = async e => {
+  e.preventDefault();
+  const text = $('what').value.trim(), files = waiting.map(w => w.file);
+  if (!text && !files.length) return $('what').focus();
+  const url = text.match(/https?:\/\/\S+/i)?.[0], words = text.replace(url || '', '').trim(), group = as === 'group', home = N.get(into) || N.get('root');
+  const old = !url && !chosen && nodes.find(n => n.kind === (group ? 'group' : 'title') && n.name.toLowerCase() === words.toLowerCase());
+  const page = chosen; chosen = null; asked++; clearTimeout(sugTimer); $('sug').hidden = true;
+  $('what').value = ''; waiting = []; into = 'root'; $('what').blur(); showMore();
+  if (old) { toast(old.name + ' is already in your bubble.'); return open(old.id); }
+  let host = 'A picture'; if (url) try { host = new URL(url).hostname.replace(/^www\./, ''); } catch {}
+  const n = put({kind: group ? 'group' : 'title', name: (words || host).slice(0, 80), url, status: group ? null : as, links: [{to: home.id, why: ''}]});
+  save(n.id); build(); fitAll();
+  if (files.length) { n.busy = true; const ids = await keep(files); delete n.busy; if (!N.has(n.id)) return; n.imgs.push(...ids); save(n.id); }
+  if (group || $('fill').value === 'none' || !canFill()) return;
+  if (FREE) return run(n, feed(signal => lookup(n, words, url, page, signal)));
+  ask(n, `You are growing a personal watch-list graph, a web of connected dots. The person just added one thing they watch or play. Work out exactly what it is and map it.
+What they typed: ${JSON.stringify(words || '(nothing)')}
+${url ? `Link they pasted: ${url}\nYou cannot open links. Read the address itself, and search for it, its video id or the words in it to find what it points to.` : ''}
+${files.length && canSee ? 'They attached pictures: use them to recognise what this is.' : ''}
+${spoil(n)}
+If it is already a title below, write only {"t":"same","id":"its id"}. If you cannot tell what it is with real confidence, write only {"t":"unsure","ask":"one short question"} and never guess at a link's contents.
+Otherwise the first line is {"t":"title","name":"its proper name","type":"Game|Movie|Series|Anime|Video|Show","year":"","about":"2-3 sentences on what it is","facts":[["Label","value"]],"note":"only what they said about their own experience, in their words, else leave out"}. Give 3 to 5 facts.
+Then write ${little() ? '5 or 6 dot lines: 2 characters, 2 story moments, 1 theme, 1 maker' : '11 to 16 dot lines: 4-6 characters, 4-6 story moments, 1-2 places, 2-3 themes, 1-2 makers'}. For a game or video without a set plot, story moments are what you do and the big milestones.
+${DOTS}
+${FORMAT}
+
+Existing dots (id | kind | name):
+${known(n)}`, files);
+};
+
+/* ---------- start ---------- */
+$('find').onclick = finder; $('look').onclick = looks; $('fit').onclick = () => { shut(); fitAll(); };
+addEventListener('keydown', e => { if (e.key === 'Escape') shut(); });
+function live() { $('start').hidden = true; for (const i of ['add', 'find', 'look', 'fit']) $(i).hidden = false; }
+$('begin').onclick = () => {
+  $('start').classList.add('pop'); T = d3.zoomIdentity;
+  setTimeout(() => {
+    if (!N.has('root')) { put({kind: 'root', name: 'My Bubble'}, 'root'); save('root'); }
+    build(); live(); cam = {all: true}; steer(true); fitAll();
+  }, calm ? 0 : 620);
+};
+function offer(text) { if (N.has('root')) return; $('begin').hidden = false; $('hello').textContent = text; }
+const INVITE = 'It begins as one dot and grows with everything you watch.';
+paint(); requestAnimationFrame(frame);
+window.claude?.hot?.snapshot?.(() => ({draft: $('what').value}));
+const boot = d => { if (d?.draft) $('what').value = d.draft; }; window.claude?.hot?.ready ? window.claude.hot.ready(boot) : boot(window.claude?.hot?.data);
+
+const use = async name => { try { return await window.claude?.use(name) ?? null; } catch { return null; } };
+use('sample').then(async s => { sample = s; const l = await s?.limits().catch(() => null); canSearch = !!l?.webSearch; canSee = !!l?.images; showMore(); });
+const slow = setTimeout(() => $('hello').textContent = 'Still opening your bubble. Check your connection if this keeps up.', 10000);
+let first = true;
+function sync(docs, sure, invite) {
+  const seen = new Set();
+  let changed = false;
+  for (const [id, data] of docs) {
+    seen.add(id);
+    if (dirty.has(id) || flying.has(id)) continue;
+    const old = N.get(id), next = clean(data);
+    if (old && JSON.stringify(clean(body(old))) === JSON.stringify(next)) continue;
+    if (old) for (const k of Object.keys(old)) if (!LIVE.has(k)) delete old[k];
+    N.set(id, Object.assign(old || {id, born: first ? -1e5 : performance.now()}, next)); changed = true;
+  }
+  if (sure) {
+    clearTimeout(slow);
+    for (const id of N.keys()) if (!seen.has(id) && !dirty.has(id) && !flying.has(id)) { N.delete(id); changed = true; }
+    if (!N.has('root')) offer(invite);
+  }
+  if (changed) { build(first ? 1 : .3); if (picked) N.has(picked) ? refresh() : shut(); }
+  if (first && N.has('root')) {
+    first = false; clearTimeout(slow); live();
+    for (let i = 0; i < (nodes.length > 600 ? 40 : 160); i++) sim.tick();
+    cam = {all: true}; steer(true); fitAll();
+  }
+}
+// The owner's bubble is kept with the page and the access rules let only the owner read it.
+function mine(db) {
+  store = db;
+  db.doc('meta/look').onSnapshot(s => { if (s.exists && !s.metadata.hasPendingWrites && sheet.hidden) { readLook(s.data()); paint(); if (nodes.length) build(.1); } }, () => {});
+  db.collection('nodes').onSnapshot(s => sync(s.docs.map(d => [d.id, d.data()]), !s.metadata.fromCache, INVITE),
+    () => { clearTimeout(slow); toast('Your bubble lost its connection. Reload to keep saving.'); store = null; offer(INVITE); });
+}
+// Everyone else gets a bubble of their own, kept in their browser: visitors can't write to the page's storage.
+async function theirs() {
+  const base = await new Promise((ok, no) => { const q = indexedDB.open('my-bubble', 1); q.onupgradeneeded = () => q.result.createObjectStore('kv'); q.onsuccess = () => ok(q.result); q.onerror = () => no(q.error); });
+  const write = fn => new Promise((ok, no) => { const t = base.transaction('kv', 'readwrite'); fn(t.objectStore('kv')); t.oncomplete = () => ok(); t.onerror = t.onabort = () => no(t.error); });
+  const read = m => new Promise((ok, no) => { const q = base.transaction('kv').objectStore('kv')[m](); q.onsuccess = () => ok(q.result); q.onerror = () => no(q.error); });
+  const [keys, vals] = await Promise.all([read('getAllKeys'), read('getAll')]), docs = [];
+  keys.forEach((k, i) => {
+    if (k.startsWith('nodes/')) docs.push([k.slice(6), vals[i]]);
+    else if (k.startsWith('pic/')) pics[k.slice(4)] = {local: URL.createObjectURL(vals[i])};
+    else if (k === 'meta/look') { readLook({c: {}, ...vals[i]}); paint(); }
+  });
+  store = {doc: path => ({set: d => write(o => o.put(d, path)), delete: () => write(o => o.delete(path))})};
+  assets = {upload: async blob => { const id = uid(); await write(o => o.put(blob, 'pic/' + id)); return {id}; }};
+  navigator.storage?.persist?.().catch(() => {});
+  sync(docs, true, INVITE + (FREE ? ' Free, no account needed. It saves on this device.' : ' This one is yours: it saves on this device, and Claude fills it in using your own Claude account.'));
+}
+use('user').then(async user => {
+  const owner = await user?.isOwner() ?? false;
+  if (owner) {
+    mem('owner', '1');
+    const [db, a] = await Promise.all([use('db'), use('assets')]);
+    assets = a; if (db) return mine(db);
+  }
+  if (owner || !user && mem('owner')) { clearTimeout(slow); $('hello').textContent = 'Your saved bubble can’t be reached right now. It’s safe. Reload to try again.'; return; }
+  await theirs().catch(() => { clearTimeout(slow); offer('You can try it, but this browser won’t save it.'); });
+});
+}
+</script>
+</body>
+</html>
