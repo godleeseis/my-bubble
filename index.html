@@ -177,6 +177,7 @@ function clean(d) {
   const arr = v => Array.isArray(v) ? v : [];
   // facts are kept as {k,v} and links as {to,why}; Claude sends the short [a,b] form
   o.facts = arr(d.facts).map(f => Array.isArray(f) ? {k: str(f[0], 60), v: str(f[1])} : {k: str(f?.k, 60), v: str(f?.v)}).filter(f => f.v).slice(0, 30);
+  o.out = arr(d.out).map(i => str(i, 60)).filter(Boolean).slice(-30); if (!o.out.length) delete o.out; // categories this was taken out of by hand
   o.links = arr(d.links).map(l => Array.isArray(l) ? {to: str(l[0]), why: str(l[1], 90)} : {to: str(l?.to), why: str(l?.why, 90)}).filter(l => l.to);
   o.imgs = arr(d.imgs).map(i => str(i)).filter(i => /^[\w.-]+$/.test(i)).slice(0, 12);
   o.src = arr(d.src).map(s => ({url: str(s?.url, 1500), title: str(s?.title, 120)})).filter(s => /^https?:\/\//i.test(s.url)).slice(0, 5);
@@ -593,7 +594,7 @@ function edit(n) {
     put({...body(n), name: f.name.value, about: f.about.value, note: f.note.value, url: f.url.value, size: f.size.value, imgs, color: own ? f.color.value : null, kind: n.kind === 'root' ? 'root' : kinds.value,
       facts: f.facts.value.split('\n').filter(l => l.trim()).map(l => { const i = l.indexOf(':'); return i < 1 ? {k: 'Info', v: l} : {k: l.slice(0, i), v: l.slice(i + 1)}; })}, n.id);
     for (const k of ['about', 'note', 'url', 'color']) if (!(k === 'color' ? own : f[k].value.trim())) delete n[k];
-    save(n.id); build(.2); open(n.id, true);
+    save(n.id); build(.2); if (n.kind === 'group') sortShelves(); open(n.id, true);
   }}, field('Name', f.name), n.kind !== 'root' && field('What kind of dot', kinds), field('About', f.about), field('Your notes', f.note), field('Facts, one per line, like “Studio: Mojang”', f.facts), field('Link', f.url),
     shelf, up, field('Size', f.size), h('div', {className: 'row'}, field('Color', f.color), h('button', {type: 'button', onclick: () => { own = false; f.color.value = look.c[kinds.value] || look.c.root; }}, 'Use the usual color')),
     h('div', {className: 'row'}, h('button', {className: 'go'}, 'Save'), h('button', {type: 'button', onclick: () => open(n.id, true)}, 'Cancel'))));
@@ -603,7 +604,7 @@ function addDot(n) {
   const kind = h('select', {}, Object.keys(KINDS).filter(k => k !== 'root').map(k => h('option', {value: k, selected: k === 'character'}, KINDS[k][0])));
   panel('Add a dot', [dot(color(n)), n.name], h('form', {className: 'form', onsubmit: e => {
     e.preventDefault(); if (!name.value.trim()) return name.focus();
-    const m = put({kind: kind.value, name: name.value, about: about.value, status: kind.value === 'title' ? 'done' : null}); join(m, n, why.value); save(m.id); build(); open(n.id);
+    const m = put({kind: kind.value, name: name.value, about: about.value, status: kind.value === 'title' ? 'done' : null}); join(m, n, why.value); save(m.id); build(); if (m.kind === 'group') sortShelves(); open(n.id);
   }}, field('Name', name), field('What kind of dot', kind), field('About', about), field('How it connects', why), h('div', {className: 'row'}, h('button', {className: 'go'}, 'Add'), h('button', {type: 'button', onclick: () => open(n.id, true)}, 'Cancel'))));
   name.focus();
 }
@@ -621,11 +622,13 @@ function connect(n) {
   panel('Connect', [dot(color(n)), n.name], h('form', {className: 'form', onsubmit: e => {
     e.preventDefault(); const o = N.get(to.value); if (!o) return;
     const [a, b] = n.kind === 'group' && o.kind === 'title' ? [o, n] : [n, o];
+    if (a.out) a.out = a.out.filter(i => i !== b.id);
     join(a, b, why.value); save(a.id); build(); open(n.id);
   }}, others.length ? [field('Connect it to', to), field('How they connect', why)] : h('p', {}, 'It already touches every dot.'), h('div', {className: 'row'}, others.length > 0 && h('button', {className: 'go'}, 'Connect'), h('button', {type: 'button', onclick: () => open(n.id, true)}, 'Cancel'))),
     mine.size > 1 && [h('h3', {}, 'Cut a connection'), h('div', {className: 'row'}, [...mine.keys()].map(id => N.get(id)).map(o => h('button', {onclick: () => {
-      cut(n, o); build(); // never leave a dot floating with nothing
-      for (const x of [n, o]) if (!reach().has(x.id)) { join(x, N.get('root')); build(); }
+      cut(n, o); for (const [x, y] of [[n, o], [o, n]]) if (x.kind === 'title' && y.kind === 'group') x.out = [...(x.out || []), y.id];
+      build(); // never leave a dot floating with nothing
+      for (const x of [n, o]) if (!reach().has(x.id) || homeless(x)) { join(x, N.get('root')); build(); }
       save(n.id, o.id); connect(n);
     }}, o.name)))]);
 }
@@ -662,13 +665,21 @@ function startOver() {
       toast('Cleared your bubble.', () => { popAt = 0; landed = 1; $('start').hidden = true; was.forEach(([id, d]) => put(d, id)); save(...was.map(w => w[0])); live(); build(1); fitAll(); });
     }}, 'Start over'), h('button', {onclick: backup}, 'Back up first'), h('button', {onclick: () => open('root', true)}, 'Keep it'))));
 }
+const homeless = (o, g) => o.kind === 'title' && ![...near.get(o.id).keys()].some(i => i !== g?.id && /group|root/.test(N.get(i)?.kind)); // a title belongs to a category or the middle
+function emptyShelf(g) { // what only hangs from a category goes back to the middle instead of vanishing with it
+  const kept = reach(g.id), moved = [...near.get(g.id).keys()].filter(i => !kept.has(i) || homeless(N.get(i), g)).map(i => N.get(i));
+  for (const o of moved) { cut(o, g); join(o, N.get('root')); }
+  save(g.id, ...moved.map(o => o.id)); build(.3);
+}
 function remove(n) {
-  const kept = reach(n.id), all = reach(), gone = nodes.filter(o => o !== n && all.has(o.id) && !kept.has(o.id));
-  panel('Delete ' + n.name + '?', null, h('div', {className: 'form'}, h('p', {}, gone.length ? `This also deletes the ${gone.length === 1 ? 'dot' : gone.length + ' dots'} that only hang${gone.length === 1 ? 's' : ''} from it. Dots shared with other titles stay.` : 'Nothing else goes with it.'),
+  const shelf = n.kind === 'group', kept = reach(n.id), all = reach();
+  const gone = shelf ? [] : nodes.filter(o => o !== n && all.has(o.id) && !kept.has(o.id));
+  panel('Delete ' + n.name + '?', null, h('div', {className: 'form'}, h('p', {}, gone.length ? `This also deletes the ${gone.length === 1 ? 'dot' : gone.length + ' dots'} that only hang${gone.length === 1 ? 's' : ''} from it. Dots shared with other titles stay.` : shelf ? 'What’s inside goes back to the middle.' : 'Nothing else goes with it.'),
     h('div', {className: 'row'}, h('button', {className: 'go', onclick: () => {
       jobs.get(n.id)?.abort();
-      const ids = new Set([n.id, ...gone.map(o => o.id)]), touched = nodes.filter(o => ids.has(o.id) || o.links.some(l => ids.has(l.to))), was = touched.map(o => [o.id, structuredClone(body(o))]);
+      const ids = new Set([n.id, ...gone.map(o => o.id)]), touched = nodes.filter(o => ids.has(o.id) || o.links.some(l => ids.has(l.to)) || shelf && near.get(n.id).has(o.id)), was = touched.map(o => [o.id, structuredClone(body(o))]);
       if (!calm) pops.push(...touched.filter(o => ids.has(o.id) && o.x != null).slice(0, 60).map((o, i) => ({x: o.x, y: o.y, r: o.R || 5, c: color(o), a: i, t: performance.now() + i * 22})));
+      if (shelf) emptyShelf(n);
       for (const o of touched) ids.has(o.id) ? N.delete(o.id) : o.links = o.links.filter(l => !ids.has(l.to));
       save(...touched.map(o => o.id)); shut(); build(.3); fitAll();
       toast('Deleted ' + n.name + '.', () => { was.forEach(([id, d]) => put(d, id)); save(...was.map(w => w[0])); build(); fitAll(); });
@@ -876,7 +887,7 @@ async function* titleDots(n, page, signal, more) {
   const F = f || {genre: [], director: [], creator: [], developer: [], studio: [], network: [], series: [], based: [], people: [], place: [], subject: [], platform: [], roles: []};
   const secs = sections(txt.query?.pages?.[0]?.extract || ''), lead = secs[''].trim();
   const full = pickSection(secs, /^(plot|synopsis|story|premise|summary|overview|plot summary|series overview|setting and plot|narrative)\b/i) || pickSection(secs, /plot|synopsis|premise|story/i) || pickSection(secs, /gameplay/i) || plain(ani?.description) || lead;
-  const plot = safe(full, n.status), kind = /anime/i.test(desc) || ani && /manga/i.test(desc) ? 'Anime' : /game/i.test(desc) ? 'Game' : /film/i.test(desc) ? 'Movie' : /miniseries|series|sitcom|show/i.test(desc) ? 'Series' : 'Title';
+  const plot = safe(full, n.status), kind = /\b(anime|manga)\b/i.test(desc) && !/\b(film|game)\b/i.test(desc) ? 'Anime' : /game/i.test(desc) ? 'Game' : /film/i.test(desc) ? 'Movie' : /miniseries|series|sitcom|show/i.test(desc) ? 'Series' : 'Title';
   const src = [{url, title: 'Wikipedia: ' + page.title + ' (CC BY-SA)'}, ...(ani?.siteUrl ? [{url: ani.siteUrl, title: 'AniList'}] : []), ...(f && q ? [{url: WD + q, title: 'Wikidata'}] : [])];
   const list = a => a.map(x => x.name).join(', ');
   yield {t: 'title', faced: 1, name, type: kind, year: desc.match(/\b(18|19|20)\d\d\b/)?.[0] || F.year, about: brief(lead, 2), q, page: page.title, pic: ani?.coverImage?.large || page.thumbnail?.source, src,
@@ -1165,6 +1176,7 @@ const ask = (main, prompt, files = []) => run(main, async (eat, signal) => {
 // Takes lines from Claude or from the free sources and draws each one as it arrives.
 async function run(main, source, quiet) {
   const stop = new AbortController(), ids = {T: main.id}, later = [], made = [];
+  const loose = main.kind === 'title';
   let named = false, unsure = '', same = null;
   if (!quiet) { jobs.set(main.id, stop); main.busy = true; showJobs(); refresh(); fitAll(); }
   const find = id => N.get(ids[id] || id);
@@ -1180,7 +1192,7 @@ async function run(main, source, quiet) {
     else if (d.t === 'title') {
       named = true;
       put({...body(main), ...d, kind: main.kind, links: main.links, imgs: main.imgs, url: main.url, note: main.note || d.note, name: d.name || main.name, status: main.status, rating: main.rating, at: main.at, facts: [...main.facts, ...(Array.isArray(d.facts) ? d.facts : [])]}, main.id);
-      save(main.id); build(.3); showJobs();
+      save(main.id); build(.3); showJobs(); if (loose) fileAway(main);
     } else if (d.t === 'link') { const a = find(str(d.from)), b = find(str(d.to)); if (!a || !b) later.push([d.from, d.to, d.why]); else if (join(a, b, d.why)) { save(a.id); build(.3); } else { const x = better(a, b, d.why); if (x) { save(x.id); build(.1); } } }
     else if (d.t === 'dot' && made.length < 40) {
       const key = str(d.name, 120).toLowerCase(), kind = KINDS[d.kind] && d.kind !== 'root' ? d.kind : 'note';
@@ -1203,6 +1215,7 @@ async function run(main, source, quiet) {
     if (off) { sample = null; showMore(); }
     if (!quiet && e?.code !== 'cancelled' && e?.name !== 'AbortError') toast(FREE ? 'Couldn’t reach the info sites. Check your connection, then open the dot and press Grow.' : off ? 'Claude is off here, so you can fill dots in by hand.' : e?.code === 'rate_limited' ? 'You’ve hit a usage limit. The dot is saved, so grow it later.' : e?.code === 'refused' ? 'Claude couldn’t fill that one in. You can add dots by hand.' : 'Claude got cut off. Open the dot and press Grow to try again.');
   }
+  if (loose && !quiet && !same && N.has(main.id)) fileAway(main); // again, now that its genres are known
   for (const [a, b, why] of later) { const x = find(str(a)), y = find(str(b)); if (join(x, y, why)) save(x.id); }
   if (!quiet) { delete main.busy; jobs.delete(main.id); showJobs(); } build(quiet ? .15 : .4);
   if (same) open(same); else refresh();
@@ -1228,10 +1241,35 @@ ${known(n)}`);
 
 /* ---------- adding ---------- */
 // "Movies", "horror games" or "my favourite anime" name a shelf, not something to look up.
-const SHELF = new Set('movies films shows series anime animes games cartoons videos youtube youtubers documentaries books manga comics novels podcasts songs music dramas kdramas sitcoms musicals streams streamers smps shorts tv netflix sports genres categories'.split(' '));
+const SHELF = new Set('movies films shows series anime animes games cartoons videos youtube youtubers documentaries books manga comics novels podcasts songs music dramas kdramas sitcoms musicals streams streamers smps shorts tv netflix sports genres categories favorites favourites watchlist'.split(' '));
 const GENRE = new Set('action horror comedy comedies romance fantasy adventure thriller thrillers mystery mysteries drama sci fi scifi superhero animated animation crime family kids historical war western'.split(' ')), FILLER = new Set('my your our the a of to in on and or for all favorite favorites favourite favourites best good great old new scary funny other more random watch watched watching list video stuff things youtube'.split(' '));
 const isShelf = t => { const w = norm(t).split(' ').filter(x => !FILLER.has(x) || SHELF.has(x)); return w.length > 0 && w.every(x => SHELF.has(x) || GENRE.has(x)); };
-function shelve(n) { n.kind = 'group'; delete n.status; delete n.rating; save(n.id); build(.3); }
+function shelve(n) { n.kind = 'group'; delete n.status; delete n.rating; save(n.id); build(.3); return sortShelves(); }
+// Which titles belong in a category, judged from its name: "Anime", "TV shows", "Horror movies", "Movies and games".
+const opening1 = n => (n.about || '').split(/based on|adapted from/i)[0].slice(0, 260), isAnime = n => !/Game|Video|Movie/.test(n.type) && (n.type === 'Anime' || /\b(anime|manga)\b/i.test(opening1(n))) || n.type === 'Movie' && /\banime\b|japanese animat/i.test(opening1(n));
+const isVideo = n => n.type === 'Video' || /Series|Show/.test(n.type) && /youtube|web series|video series|\bsmp\b/i.test(opening1(n));
+const TYPES = {anime: isAnime, animes: isAnime, manga: isAnime, movies: n => n.type === 'Movie', movie: n => n.type === 'Movie', films: n => n.type === 'Movie', shows: n => /Series|Show/.test(n.type) && !isAnime(n) && !isVideo(n), games: n => n.type === 'Game', videos: isVideo, youtube: isVideo, smps: n => /\bsmp\b/i.test(n.about || ''),
+  cartoons: n => /Series|Show|Movie/.test(n.type) && !isAnime(n) && /\banimated\b/i.test(opening1(n)), documentaries: n => /documentary/i.test(opening1(n))};
+for (const k of ['tv', 'series', 'show', 'sitcoms']) TYPES[k] = TYPES.shows; TYPES.game = TYPES.games; TYPES.film = TYPES.movies;
+const MOODS = {horror: 'horror', scary: 'horror', comedy: 'comed', comedies: 'comed', funny: 'comed', romance: 'roman', fantasy: 'fantasy', adventure: 'adventure', action: 'action', thriller: 'thriller', thrillers: 'thriller', mystery: 'myster', mysteries: 'myster', drama: 'drama', dramas: 'drama', scifi: 'science fiction', superhero: 'superhero', crime: 'crime', war: 'war', western: 'western', sports: 'sport'};
+const PLAIN = new Set('my our the all of and stuff things'.split(' '));
+function wants(name) { // null when the name isn't a plain kind of thing, so "My favorites" stays yours to fill
+  const kinds = [], moods = [];
+  for (const w of norm(name).replace(/\bsci fi\b|\bscience fiction\b/g, 'scifi').split(' ')) if (MOODS[w]) moods.push(MOODS[w]); else if (TYPES[w]) kinds.push(TYPES[w]); else if (!PLAIN.has(w)) return null;
+  return kinds.length || moods.length ? {kinds, moods} : null;
+}
+function fileAway(n) {
+  const themes = [...near.get(n.id)?.keys() ?? []].map(i => N.get(i)).filter(o => o?.kind === 'theme').map(o => o.name.toLowerCase());
+  let put = 0;
+  for (const g of nodes.filter(o => o.kind === 'group')) {
+    const w = wants(g.name);
+    if (w && !n.out?.includes(g.id) && (!w.kinds.length || w.kinds.some(is => is(n))) && w.moods.every(m => themes.some(t => t.includes(m))) && join(n, g)) put++;
+  }
+  if (put) { save(n.id); build(.4); }
+  return put > 0;
+}
+// A title joins every category that fits it, except ones it was taken out of.
+const sortShelves = () => nodes.filter(n => n.kind === 'title' && !n.busy).filter(fileAway).length;
 let as = 'done', into = 'root', waiting = [];
 function showMore() {
   const busy = document.activeElement === $('what') || $('what').value || waiting.length || into !== 'root';
@@ -1291,7 +1329,9 @@ $('add').onsubmit = async e => {
   const n = put({kind: group ? 'group' : 'title', name: (group ? cap(words) : words || host).slice(0, 80), url, status: group ? null : as, links: [{to: home.id, why: ''}]});
   as = was; save(n.id); build(); fitAll();
   if (files.length) { n.busy = true; const ids = await keep(files); delete n.busy; if (!N.has(n.id)) return; n.imgs.push(...ids); save(n.id); }
-  if (guessed) return toast('Made ' + n.name + ' a category.', canFill() && (() => { if (!N.has(n.id)) return; n.kind = 'title'; n.status = was; save(n.id); fillIn(n, words); }), 'Search for it instead');
+  const sorted = group ? sortShelves() : 0;
+  if (group && !guessed && sorted) toast(`Put ${sorted === 1 ? '1 title' : sorted + ' titles'} in ${n.name}.`);
+  if (guessed) return toast('Made ' + n.name + ' a category' + (sorted ? ` with ${sorted === 1 ? '1 title' : sorted + ' titles'} in it.` : '.'), canFill() && (() => { if (!N.has(n.id)) return; emptyShelf(n); n.kind = 'title'; n.status = was; save(n.id); fillIn(n, words); }), 'Search for it instead');
   if (!group && $('fill').value !== 'none' && canFill()) fillIn(n, words, url, page, files);
 };
 function fillIn(n, words, url, page, files = []) {
@@ -1406,6 +1446,7 @@ function sync(docs, sure, invite) {
     first = false; clearTimeout(slow); $('start').hidden = true; live();
     for (let i = 0; i < (nodes.length > 600 ? 40 : 160); i++) sim.tick();
     cam = {all: true}; steer(true); fitAll();
+    setTimeout(() => sortShelves() && !picked && fitAll(), 900); // titles added before categories sorted themselves
   }
 }
 // The owner's bubble is kept with the page and the access rules let only the owner read it.
