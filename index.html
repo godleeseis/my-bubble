@@ -32,6 +32,7 @@ input[type=color]::-webkit-color-swatch-wrapper{padding:0}input[type=color]::-we
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 /* finish */
+.sheet .extra{padding:10px;border-radius:20px;background:color-mix(in srgb,var(--bg) 40%,transparent)}.sheet h3{margin-top:26px}.links li+li{margin-top:2px}
 button{transition:background .2s,transform .16s cubic-bezier(.3,1.6,.5,1),color .2s}button:active{transform:scale(.955)}#begin:active{transform:none}
 ::selection{background:var(--hot);color:#111}
 select{appearance:none;padding-inline-end:36px!important;background-image:linear-gradient(45deg,#0000 50%,currentColor 50%),linear-gradient(-45deg,#0000 50%,currentColor 50%);background-position:calc(100% - 19px) 55%,calc(100% - 14px) 55%;background-size:5.5px 5.5px;background-repeat:no-repeat;cursor:pointer}
@@ -117,7 +118,8 @@ i.dot{width:11px;height:11px;border-radius:50%;flex:none;display:inline-block}
 .shots{display:flex;gap:10px;overflow-x:auto;scroll-snap-type:x mandatory;margin-bottom:14px;scrollbar-width:none}.shots div{position:relative;flex:0 0 100%;height:min(210px,27vh);border-radius:22px;overflow:hidden;scroll-snap-align:center;background:var(--soft)}.shots div:not(:only-child){flex-basis:88%}
 .shots img{position:relative;width:100%;height:100%;object-fit:contain;display:block}.shots .back{position:absolute;inset:-12%;width:124%;height:124%;object-fit:cover;filter:blur(22px) brightness(.62) saturate(1.3)}
 .face{width:34px;height:34px;border-radius:50%;object-fit:cover;object-position:50% 14%;border:2px solid;flex:none;background:var(--bg)}
-.rate button{width:44px;padding:0;background:none}.rate button::before{content:"";display:block;width:22px;height:22px;margin:auto;border-radius:50%;border:2px solid var(--dim)}.rate button::before{transition:background .25s,border-color .25s,scale .3s cubic-bezier(.3,2,.5,1)}.rate button.on::before{scale:1.12;background:var(--hot);border-color:var(--hot)}
+.score{margin:4px 0 18px}.score>div:first-child{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:8px;color:var(--dim);font-size:15px}.score b{color:var(--ink);font:600 17px Unbounded,Figtree,sans-serif}
+.rate{display:grid;grid-template-columns:repeat(10,1fr);gap:4px}.rate button{padding:0;border-radius:10px;font-size:15px;color:var(--dim)}.rate .on{background:var(--hot);color:#16090f}.rate button:first-child{border-radius:16px 10px 10px 16px}.rate button:last-child{border-radius:10px 16px 16px 10px}
 .swatches{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:0 10px}.swatches label{grid-template-columns:44px 1fr;align-items:center;gap:6px!important;font-weight:500!important}
 .themes button{display:flex;align-items:center;gap:5px}
 .sheet a{color:inherit;overflow-wrap:anywhere}
@@ -167,7 +169,8 @@ function clean(d) {
   if (o.url && !/^https?:\/\//i.test(o.url)) delete o.url;
   if (STATUS[d.status]) o.status = d.status;
   if (d.faced) o.faced = 1; // its fan wiki has been checked for pictures
-  if (+d.rating) o.rating = Math.min(5, Math.max(1, Math.round(+d.rating)));
+  const score = +d.score || +d.rating * 2; // older bubbles rated out of five
+  if (score) o.score = Math.min(10, Math.max(1, Math.round(score)));
   if (HEX.test(d.color)) o.color = d.color;
   if (o.wiki && !WIKIBASE.test(o.wiki)) delete o.wiki;
   if (/^Q\d+$/.test(d.q)) o.q = d.q;
@@ -183,13 +186,13 @@ function clean(d) {
   o.src = arr(d.src).map(s => ({url: str(s?.url, 1500), title: str(s?.title, 120)})).filter(s => /^https?:\/\//i.test(s.url)).slice(0, 5);
   return o;
 }
-const LIVE = new Set(['id', 'x', 'y', 'vx', 'vy', 'fx', 'fy', 'index', 'r', 'born', 'ph', 'deg', 'depth', 'tx', 'ty', 'busy', 'a', 'l', 's', 'X', 'Y', 'R', 'ping']); // drawing state, never saved
+const LIVE = new Set(['id', 'x', 'y', 'vx', 'vy', 'fx', 'fy', 'index', 'r', 'born', 'ph', 'deg', 'depth', 'tx', 'ty', 'busy', 'a', 'l', 's', 'X', 'Y', 'R', 'ping', 'home', 'ext', 'dir']); // drawing state, never saved
 const body = clean; // only the known fields are ever saved
 
 /* ---------- storage ---------- */
 let store = null, assets = null, sample = null, canSearch = false, canSee = false;
 const dirty = new Set(), flying = new Set(), retried = new Set();
-function save(...ids) { ids.forEach(i => dirty.add(i)); pump(); }
+function save(...ids) { ids.forEach(i => dirty.add(i)); pump(); clearTimeout(build.t); build.t = setTimeout(textList, 400); }
 function pump() {
   if (!store) return dirty.clear();
   for (const id of dirty) {
@@ -221,7 +224,7 @@ function readLook(d) {
 /* ---------- the graph ---------- */
 let nodes = [], edges = [], near = new Map();
 const link = d3.forceLink().id(n => n.id), charge = d3.forceManyBody().distanceMax(600), collide = d3.forceCollide(), fx = d3.forceX(), fy = d3.forceY(), ring = d3.forceRadial();
-const sim = d3.forceSimulation().stop().force('link', link).force('charge', charge).force('collide', collide).force('x', fx).force('y', fy).force('ring', ring);
+const sim = d3.forceSimulation().stop().force('link', link).force('charge', charge).force('collide', collide).force('x', fx).force('y', fy).force('ring', ring).force('petals', a => petals(a));
 const color = n => n.color || look.c[n.kind];
 const shown = n => !look.hide.includes(n.kind);
 
@@ -229,6 +232,41 @@ function reach(skip) {
   const depth = new Map([['root', 0]]), queue = ['root'];
   for (const id of queue) for (const o of near.get(id)?.keys() ?? []) if (o !== skip && !depth.has(o)) { depth.set(o, depth.get(id) + 1); queue.push(o); }
   return depth;
+}
+// Around each title: its characters on the first ring, the story in order on the next, then the rest. Dots shared by titles float between them.
+let flowers = [];
+function arrange(S) {
+  const home = new Map(), queue = [], hub = n => /root|group|title/.test(n.kind), of = id => [...near.get(id).keys()].map(i => N.get(i));
+  for (const n of nodes) if (!hub(n)) { const t = of(n.id).filter(o => o.kind === 'title'); if (t.length === 1) { home.set(n.id, t[0]); queue.push(n.id); } else if (t.length > 1) home.set(n.id, null); }
+  for (const id of queue) for (const o of of(id)) if (!hub(o) && !home.has(o.id)) { home.set(o.id, home.get(id)); queue.push(o.id); }
+  const spread = Math.PI * 1.74, order = {story: 0, place: 1, theme: 2, maker: 3, note: 4};
+  for (const n of nodes) { n.home = home.get(n.id) || null; n.ext = radius(n) * 1.3 + (hub(n) ? 66 : 34) * S; }
+  flowers = nodes.filter(n => n.kind === 'title').map(t => {
+    const mine = nodes.filter(n => n.home === t), cast = mine.filter(n => n.kind === 'character'), rest = mine.filter(n => n.kind !== 'character').sort((a, b) => order[a.kind] - order[b.kind] || a.at - b.at), slots = [];
+    let R = radius(t) * 1.25 + 30 * S;
+    for (const list of [cast, rest]) for (let i = 0; i < list.length;) {
+      R += (Math.max(...list.slice(i, i + 12).map(radius)) * 1.3 + 40) * S;
+      const row = []; let used = 0;
+      while (i < list.length) { const w = (radius(list[i]) * 2.6 + 34) * S / R; if (row.length && used + w > spread) break; row.push([list[i++], w]); used += w; }
+      const pad = row.length > 1 ? (spread - used) / row.length * (row.length > 3 ? 1 : .35) : 0; let a = -(used + pad * row.length) / 2;
+      for (const [n, w] of row) { slots.push({n, a: a + (w + pad) / 2, r: R}); a += w + pad; }
+      R += (Math.max(...row.map(([n]) => radius(n))) * 1.3 + 8) * S;
+    }
+    t.ext = R + 20 * S; return {t, slots};
+  });
+}
+function petals(alpha) {
+  if (look.layout !== 'web') return;
+  for (const {t, slots} of flowers) {
+    const p = [...near.get(t.id)?.keys() ?? []].map(i => N.get(i)).find(o => o && /group|root/.test(o.kind)), aim = p ? Math.atan2(t.y - p.y, t.x - p.x) : 0;
+    t.dir = t.dir == null ? aim : t.dir + Math.atan2(Math.sin(aim - t.dir), Math.cos(aim - t.dir)) * .12; // open away from what it hangs on
+    for (const {n, a, r} of slots) { n.vx += (t.x + Math.cos(t.dir + a) * r - n.x) * .42 * alpha; n.vy += (t.y + Math.sin(t.dir + a) * r - n.y) * .42 * alpha; }
+  }
+  const hubs = nodes.filter(n => /root|group|title/.test(n.kind));
+  for (let i = 0; i < hubs.length; i++) for (let j = i + 1; j < hubs.length; j++) { // whole flowers keep clear of each other
+    const a = hubs[i], b = hubs[j], need = a.ext + b.ext, dx = b.x - a.x || .1, dy = b.y - a.y || .1, d = Math.hypot(dx, dy); if (d >= need) continue;
+    const f = (need - d) / d * .32 * Math.max(alpha, .08); a.vx -= dx * f; a.vy -= dy * f; b.vx += dx * f; b.vy += dy * f;
+  }
 }
 function build(heat = .6) {
   const before = new Map(edges.map(e => [e.source.id + e.target.id, e]));
@@ -255,13 +293,15 @@ function build(heat = .6) {
       n.x = (p?.x ?? 0) + Math.cos(a) * 46; n.y = (p?.y ?? 0) + Math.sin(a) * 46;
     }
   }
+  arrange(S);
+  const web = look.layout === 'web', loose = e => !e.source.home && !e.target.home;
   const spiral = look.layout === 'spiral', orbit = look.layout === 'orbit', hub = k => k === 'title' || k === 'group' || k === 'root';
-  link.links(edges).distance(e => ((hub(e.source.kind) && hub(e.target.kind) ? 125 : 52) + radius(e.source) + radius(e.target)) * S)
-    .strength(e => spiral ? .012 : orbit ? .06 : .55 / Math.max(1, Math.min(e.source.deg, e.target.deg)));
-  charge.strength(n => ((hub(n.kind) ? -330 : -110) - radius(n) * 5) * S * (spiral ? .35 : 1));
-  collide.radius(n => radius(n) + (spiral && hub(n.kind) ? 34 : 5) * S);
-  fx.x(n => spiral && n.tx || 0).strength(n => spiral ? (n.depth > 1 && !hub(n.kind) ? .4 : .09) : .035);
-  fy.y(n => spiral && n.ty || 0).strength(n => spiral ? (n.depth > 1 && !hub(n.kind) ? .4 : .09) : .035);
+  link.links(edges).distance(e => web && hub(e.source.kind) && hub(e.target.kind) ? e.source.ext + e.target.ext + 14 * S : ((hub(e.source.kind) && hub(e.target.kind) ? 125 : 52) + radius(e.source) + radius(e.target)) * S)
+    .strength(e => spiral ? .012 : orbit ? .06 : web && !loose(e) ? 0 : web && !(hub(e.source.kind) && hub(e.target.kind)) ? .12 : .55 / Math.max(1, Math.min(e.source.deg, e.target.deg)));
+  charge.strength(n => web ? n.home ? -14 : hub(n.kind) ? -420 * S : -60 * S : ((hub(n.kind) ? -330 : -110) - radius(n) * 5) * S * (spiral ? .35 : 1));
+  collide.radius(n => radius(n) * (web ? 1.25 : 1) + (spiral && hub(n.kind) ? 34 : web ? 11 : 5) * S);
+  fx.x(n => spiral && n.tx || 0).strength(n => spiral ? (n.depth > 1 && !hub(n.kind) ? .4 : .09) : web && n.home ? 0 : .03);
+  fy.y(n => spiral && n.ty || 0).strength(n => spiral ? (n.depth > 1 && !hub(n.kind) ? .4 : .09) : web && n.home ? 0 : .03);
   ring.radius(n => n.depth * 150 * S).strength(orbit ? .7 : 0);
   sim.nodes(nodes).alpha(Math.max(sim.alpha(), heat));
   const count = nodes.length;
@@ -271,7 +311,7 @@ function build(heat = .6) {
   clearTimeout(build.t); build.t = setTimeout(textList, 400);
 }
 function textList() {
-  $('list').replaceChildren(...nodes.map(n => h('li', {}, [KINDS[n.kind][0] + ': ' + n.name, n.status && STATUS[n.status], n.rating && n.rating + ' out of 5', n.about, ...n.facts.map(f => f.k + ': ' + f.v), n.note,
+  $('list').replaceChildren(...nodes.map(n => h('li', {}, [KINDS[n.kind][0] + ': ' + n.name, n.status && STATUS[n.status], n.score && 'Rated ' + n.score + ' out of 10', n.about, ...n.facts.map(f => f.k + ': ' + f.v), n.note,
     near.get(n.id)?.size && 'Connected to ' + [...near.get(n.id).keys()].map(i => N.get(i)?.name).join(', ')].filter(Boolean).join('. '))));
 }
 // The more a dot holds and the more it touches, the bigger it gets.
@@ -377,7 +417,7 @@ function draw(now) {
     const [o, n] = a.born > b.born ? [b, a] : [a, b], raw = calm ? 1 : Math.max(0, Math.min(1, (now - n.born) / 620)), p = raw * raw * (3 - 2 * raw), hot = lit && (a.id === picked || b.id === picked);
     e.h = toward(e.h, hot ? 1 : 0, snap); if (p < 1 || e.h !== +!!hot) moving = true;
     const bend = look.curve ? e.side * .13 : 0, cx = (o.X + n.X) / 2 - (n.Y - o.Y) * bend, cy = (o.Y + n.Y) / 2 + (n.X - o.X) * bend, at = t => [(1 - t) ** 2 * o.X + 2 * t * (1 - t) * cx + t * t * n.X, (1 - t) ** 2 * o.Y + 2 * t * (1 - t) * cy + t * t * n.Y], [X, Y] = at(p);
-    const vis = Math.min(o.a, n.a), alpha = vis * (Math.min(1, .55 * look.weight) + e.h * .4), co = color(o), cn = color(n);
+    const vis = Math.min(o.a, n.a), side = !/root|group|title/.test(a.kind) && !/root|group|title/.test(b.kind) && !(a.kind === 'story' && b.kind === 'story'), alpha = vis * (Math.min(1, (side ? .17 : .55) * look.weight) + e.h * (side ? .78 : .4)), co = color(o), cn = color(n);
     let ink = e.h > .5 ? mix(co, cn, .5) : look.line;
     if (rich) { ink = g.createLinearGradient(o.X, o.Y, n.X, n.Y); const mid = e.h > .5 ? mix(co, cn, .5) : look.line; ink.addColorStop(0, co); ink.addColorStop(.3, mid); ink.addColorStop(.7, mid); ink.addColorStop(1, cn); }
     const path = () => { g.beginPath(); g.moveTo(o.X, o.Y); g.quadraticCurveTo(o.X + (cx - o.X) * p, o.Y + (cy - o.Y) * p, X, Y); g.stroke(); };
@@ -388,7 +428,7 @@ function draw(now) {
     if (p > 0 && p < 1) spark(X, Y, 11, 1); // the tip of a line while it draws itself
     else if (look.drift && rich && (hot || edges.length < 260)) { e.p ??= Math.random() * 5; const t = (now * .00036 + e.p) % (hot ? 1.5 : 5); if (t < 1) spark(...at(a === o ? t : 1 - t), hot ? 8 : 6, vis * Math.sin(t * Math.PI) * (hot ? 1 : .75)); }
   });
-  const seen = [], swellOut = Math.min(1.75, Math.max(1, k ** -.42)); // far out, dots shrink slower than the web, so pictures stay readable
+  const seen = [], swellOut = Math.min(1.45, Math.max(1, k ** -.34)); // far out, dots shrink slower than the web, so pictures stay readable
   g.imageSmoothingQuality = 'high';
   for (const n of nodes) {
     if (!shown(n)) continue;
@@ -408,14 +448,19 @@ function draw(now) {
     else g.drawImage(sprite(look.dot === 'bubble' || hollow ? 'bubble' : hub ? 'star' : 'orb', c), x - r, y - r, r * 2, r * 2);
     if (im) {
       const f = calm ? 1 : Math.min(1, (now - pics[faces(n)[0]].ok) / 600), full = g.globalAlpha; if (f < 1) moving = true;
-      const inner = r - Math.max(1.1, Math.min(2.6, r * .08)), wide = im.width / im.height;
+      const inner = Math.max(.5, r - Math.max(1.1, Math.min(2.6, r * .08))), wide = im.width / im.height;
       g.globalAlpha = full * Math.max(0, f); g.fillStyle = mix(c, '#000000', .8); g.beginPath(); g.arc(x, y, inner, 0, 7); g.fill();
-      g.save(); g.beginPath(); g.arc(x, y, inner - .4, 0, 7); g.clip();
+      g.save(); g.beginPath(); g.arc(x, y, Math.max(.3, inner - .4), 0, 7); g.clip();
       const cover = Math.max(2 * inner / im.width, 2 * inner / im.height), put = (z, top) => g.drawImage(im, x - im.width * z / 2, top ? y - inner - (im.height * z - 2 * inner) * .16 : y - im.height * z / 2, im.width * z, im.height * z);
       if (wide > (n.kind === 'character' ? 2 : 1.35)) { put(cover * 1.5); g.fillStyle = mix(c, '#000000', .82) + 'b8'; g.fillRect(x - r, y - r, r * 2, r * 2); put(Math.min(cover, 2.06 * inner / Math.hypot(im.width, im.height) * (1 + .35 / wide))); } // logos and thumbnails: show all of it
       else put(cover, wide < .85); // tall posters and portraits: keep the top, where faces are
       if (look.dot !== 'flat') { const sh = g.createLinearGradient(x - r * .5, y - r, x + r * .35, y + r); sh.addColorStop(0, '#ffffff40'); sh.addColorStop(.34, '#ffffff00'); sh.addColorStop(.72, '#00000000'); sh.addColorStop(1, '#00000052'); g.fillStyle = sh; g.fillRect(x - r, y - r, r * 2, r * 2); }
       g.restore();
+    }
+    if (n.score && r * k > 9) { // the score sits on the rim like a sticker
+      const b = Math.max(8.5, Math.min(13, r * k * .36)) / k, bx = x + r * .74, by = y - r * .74, full = g.globalAlpha;
+      g.fillStyle = look.bg; g.beginPath(); g.arc(bx, by, b + 1.8 / k, 0, 7); g.fill(); g.fillStyle = look.c.title; g.beginPath(); g.arc(bx, by, b, 0, 7); g.fill();
+      g.fillStyle = '#16090f'; g.font = `700 ${b * 1.18}px Figtree,system-ui,sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(n.score, bx, by + b * .06); g.globalAlpha = full;
     }
     if (n.ping && now - n.ping < 700) { const q = (now - n.ping) / 700; moving = true; g.globalAlpha = (1 - q) ** 2; g.strokeStyle = c; g.lineWidth = 2.4 * (1 - q) / Math.sqrt(k); g.beginPath(); g.arc(x, y, r + (1 - (1 - q) ** 3) * 26 / k, 0, 7); g.stroke(); }
     if (n.busy) { const s = now * .004; g.strokeStyle = c; g.lineWidth = 2; for (const q of [0, 2.09, 4.19]) { g.beginPath(); g.arc(x, y, r + 8, s + q, s + q + 1.1); g.stroke(); } }
@@ -559,14 +604,17 @@ function view(n) {
     n.busy && h('p', {}, 'Filling this in. New dots will keep appearing.'),
     maybe && [h('h3', {}, 'Which one is it?'), h('ul', {className: 'links'}, maybe.list.map(p => h('li', {}, h('button', {onclick: () => { settle(); if (maybe.note) n.note = n.note || maybe.note; run(n, feed(signal => lookup(n, n.name, '', p, signal))); open(n.id); }}, bare(p.title), h('span', {}, p.description))))),
       h('div', {className: 'row'}, h('button', {onclick: () => { settle(); shelve(n); open(n.id); }}, 'It’s a category'), h('button', {onclick: () => { settle(); open(n.id, true); }}, 'None of these'))],
-    title && seg(STATUS, n.status, k => { n.status = k; save(n.id); open(n.id, true); needs = true; }),
-    title && h('div', {className: 'row rate', role: 'group', 'aria-label': 'Your rating', style: 'gap:0'}, [1, 2, 3, 4, 5].map(i => h('button', {className: i <= n.rating ? 'on' : '', 'aria-label': i + ' out of 5', onclick: () => { n.rating === i ? delete n.rating : n.rating = i; save(n.id); open(n.id, true); }}))),
+    title && seg({...STATUS, want: 'Want to'}, n.status, k => { n.status = k; save(n.id); open(n.id, true); needs = true; }),
+    (title || n.kind === 'character') && h('div', {className: 'score'}, h('div', {}, h('span', {}, 'Your rating'), h('b', {}, n.score ? n.score + '/10' : 'Tap to rate')),
+      h('div', {className: 'rate', role: 'group', 'aria-label': 'Your rating'}, d3.range(1, 11).map(i => h('button', {className: i <= n.score ? 'on' : '', 'aria-label': i + ' out of 10', 'aria-pressed': String(i === n.score), onclick: () => { n.score === i ? delete n.score : n.score = i; n.ping = performance.now(); save(n.id); open(n.id, true); needs = true; }}, i)))),
     n.facts.length > 0 && h('dl', {}, n.facts.flatMap(f => [h('dt', {}, f.k), h('dd', {}, f.v)])),
     n.note && [h('h3', {}, 'Your notes'), h('p', {}, n.note)],
     h('div', {className: 'row'},
       n.kind === 'root' || n.kind === 'group' ? h('button', {className: 'go', onclick: () => { into = n.id; shut(); showMore(); $('what').focus(); }}, 'Add something here')
         : canFill() && !n.busy && (n.wiki || n.kind !== 'story' && n.kind !== 'note') && h('button', {className: 'go', onclick: () => grow(n)}, wantsStory ? 'Add the story' : 'Grow this dot'),
       h('button', {onclick: () => edit(n)}, 'Edit'),
+      h('button', {'aria-expanded': 'false', onclick: e => { const x = sheet.querySelector('.extra'); x.hidden = !x.hidden; e.currentTarget.setAttribute('aria-expanded', !x.hidden); }}, 'More')),
+    h('div', {className: 'row extra', hidden: true},
       n.kind !== 'root' && h('button', {onclick: () => addDot(n)}, 'Add a dot'),
       n.kind !== 'root' && !n.busy && h('button', {onclick: () => ownText(n)}, 'Use my text'),
       h('button', {onclick: () => connect(n)}, 'Connect'),
@@ -687,14 +735,16 @@ function remove(n) {
 }
 function finder() {
   const q = h('input', {type: 'text', id: 'q', placeholder: 'Search your bubble'}), out = h('ul', {className: 'links'}), chips = h('div', {className: 'row'});
+  let top = false;
   const run = () => {
     const s = q.value.trim().toLowerCase(), hits = nodes.filter(n => n.kind !== 'root' && (!s || [n.name, n.about, n.note, n.type, ...n.facts.map(f => f.v)].join(' ').toLowerCase().includes(s)))
-      .sort((a, b) => (b.name.toLowerCase().includes(s) - a.name.toLowerCase().includes(s)) || (b.kind === 'title') - (a.kind === 'title') || radius(b) - radius(a));
-    out.replaceChildren(...hits.slice(0, 80).map(n => h('li', {}, h('button', {onclick: () => { look.hide = look.hide.filter(k => k !== n.kind); open(n.id); }}, face(n), h('b', {}, n.name), h('span', {}, KINDS[n.kind][0])))), hits.length ? hits.length > 80 ? h('li', {}, `${hits.length - 80} more. Keep typing to narrow it down.`) : '' : h('li', {}, 'Nothing matches that yet.'));
+      .filter(n => !top || n.score).sort((a, b) => top && b.score - a.score || (b.name.toLowerCase().includes(s) - a.name.toLowerCase().includes(s)) || (b.kind === 'title') - (a.kind === 'title') || radius(b) - radius(a));
+    out.replaceChildren(...hits.slice(0, 80).map(n => h('li', {}, h('button', {onclick: () => { look.hide = look.hide.filter(k => k !== n.kind); open(n.id); }}, face(n), h('b', {}, n.name), h('span', {}, n.score ? n.score + '/10' : KINDS[n.kind][0])))), hits.length ? hits.length > 80 ? h('li', {}, `${hits.length - 80} more. Keep typing to narrow it down.`) : '' : h('li', {}, 'Nothing matches that yet.'));
   };
+  const rated = h('button', {type: 'button', 'aria-pressed': 'false', onclick: () => { top = !top; rated.setAttribute('aria-pressed', top); run(); }}, 'Best rated first');
   const flip = () => chips.replaceChildren(...Object.keys(KINDS).filter(k => k !== 'root' && nodes.some(n => n.kind === k)).map(k => h('button', {'aria-pressed': String(!look.hide.includes(k)), onclick: () => { look.hide = look.hide.includes(k) ? look.hide.filter(x => x !== k) : [...look.hide, k]; saveLook(); flip(); }}, KINDS[k][0] + ' ' + nodes.filter(n => n.kind === k).length)));
   picked = null; q.oninput = run; run(); flip();
-  panel('Find', null, h('div', {className: 'form'}, q), h('h3', {}, 'Show on the web'), chips, out);
+  panel('Find', null, h('div', {className: 'form'}, q), nodes.some(n => n.score) && h('div', {className: 'row', style: 'margin-top:12px'}, rated), h('h3', {}, 'Show on the web'), chips, out);
 }
 function looks() {
   const re = (heat = .5) => { saveLook(); build(heat); }, slide = (label, k, min, max) => field(label, h('input', {type: 'range', min, max, step: .05, value: look[k], oninput: e => { look[k] = +e.target.value; re(.3); }}));
@@ -881,6 +931,15 @@ const maybe = p => p.catch(e => { if (e?.name === 'AbortError') throw e; return 
 // Turns one title into the same lines Claude would write, so both roads share the code that draws them.
 async function* titleDots(n, page, signal, more) {
   const url = 'https://en.wikipedia.org/wiki/' + encodeURIComponent(page.title.replace(/ /g, '_')), q = page.pageprops?.wikibase_item, desc = page.description || '', name = bare(page.title);
+  if (/\bcharacter\b/i.test(desc) && !more) { // a character's own page: put them in their title if it's here
+    const lead0 = brief((await wiki({prop: 'extracts', exintro: 1, explaintext: 1, titles: page.title}, signal)).query?.pages?.[0]?.extract || '', 3, 700), about = ' ' + norm(desc + ' ' + lead0) + ' ', T = nodes.filter(o => o !== n && o.kind === 'title' && about.includes(' ' + norm(o.name) + ' ')).sort((a, b) => b.name.length - a.name.length)[0];
+    if (T) {
+      const here = nodes.find(o => o.kind === 'character' && near.get(o.id).has(T.id) && norm(o.name) === norm(name)); if (here) return yield {t: 'same', id: here.id};
+      yield {t: 'dot', id: 'new', kind: 'character', name, about: lead0, q, page: page.title, pic: page.thumbnail?.source, src: [{url, title: 'Wikipedia: ' + page.title + ' (CC BY-SA)'}], links: [[T.id, 'in it']]};
+      for (const o of nodes.filter(o => o.kind === 'character' && near.get(o.id).has(T.id) && o.name !== name)) if (count(lead0, o.name)) yield {t: 'link', from: 'new', to: o.id, why: 'mentioned together'};
+      return yield {t: 'moved', id: 'new', to: T.name};
+    }
+  }
   const twin = q && nodes.find(o => o !== n && o.kind === 'title' && o.q === q);
   if (twin) { yield {t: 'same', id: twin.id}; return; }
   const [txt, f, ani] = await Promise.all([wiki({prop: 'extracts', explaintext: 1, titles: page.title}, signal), maybe(facts(q, signal)), /anime|manga|japanese/i.test(desc) ? maybe(anime(name, signal)) : null]);
@@ -955,6 +1014,7 @@ async function fanSearch(words, signal) {
     const get = k => part.match(new RegExp(`"${k}":"((?:\\\\.|[^"\\\\])*)"`))?.[1].replace(/\\(.)/g, '$1') || '', m = get('url').match(WIKI), about = ' ' + norm(get('title') + ' ' + get('content') + ' ' + get('sitename')) + ' ';
     if (!m || want.filter(w => about.includes(' ' + w)).length < Math.max(1, want.length * .6)) return;
     const f = found.get(m[1]) || {base: m[1], title: series(get('sitename')), description: 'Fan wiki' + (get('hub') ? ', ' + get('hub') : ''), score: 0};
+    if (norm(get('title')) === norm(words) && norm(get('title')) !== norm(f.title)) found.set(m[1] + '#', {base: m[1], title: get('title'), focus: get('title'), description: 'From ' + f.title, score: 2 - i * .01});
     f.score += 1 / (i + 2) + (norm(f.title) === norm(words) ? 1 : 0); found.set(m[1], f);
   });
   if (!found.size) for (const host of new Set([want.join(''), want.join('-')])) { // the search is down or empty: try the obvious address
@@ -1003,13 +1063,29 @@ async function members(base, cat, signal) {
   const r = await fan(base, {generator: 'categorymembers', gcmtitle: 'Category:' + cat, gcmnamespace: 0, gcmlimit: 200, prop: 'info'}, signal);
   return (r.pages || []).filter(p => !/\/|^list of|^category|\bwiki$|gallery|template/i.test(p.title) && norm(p.title) !== norm(cat)).sort((a, b) => b.length - a.length).map(p => p.title);
 }
+const hostName = base => base.replace(/^https:\/\/([\w-]+)\..*$/, '$1').replace(/-/g, '');
+const titleOf = (base, name, not) => nodes.find(o => o !== not && o.kind === 'title' && (o.wiki === base || norm(o.name) === norm(name) || [norm(o.name), o.name.toLowerCase()].some(x => x.replace(/[^a-z0-9]/g, '') === hostName(base)) || [...near.get(o.id)?.keys() ?? []].some(i => N.get(i)?.wiki === base && N.get(i).kind !== 'title')));
+async function* joinPage(title, base, focus, signal) {
+  const [p] = await fanPages(base, [focus], signal);
+  if (!p) return yield {t: 'unsure', ask: 'I couldn’t find that page.'};
+  const here = nodes.find(o => o.kind !== 'title' && (o.wiki === base && norm(o.page || o.name) === norm(p.title) || norm(o.name) === norm(p.title) && near.get(o.id).has(title.id)));
+  if (here) return yield {t: 'same', id: here.id};
+  const cats = ((await maybe(fan(base, {prop: 'categories', cllimit: 50, titles: p.title}, signal)))?.pages?.[0]?.categories || []).map(c => c.title).join(' '), box = Object.keys(p.box).join(' ');
+  const person = /character|protagonist|antagonist|villain|hero|cast|members?\b|players?\b/i.test(cats) || /species|gender|alias|affiliation|occupation|relatives|pronouns/.test(box);
+  const kind = person ? 'character' : /\barcs?\b|episode|event|battle|\bwars?\b|saga|chapter|mission|quest/i.test(cats) ? 'story' : /location|place|civili|kingdom|cit(y|ies)|world|planet|region|countr/i.test(cats) ? 'place' : 'character';
+  yield {t: 'dot', id: 'new', kind, name: nameOf(p), about: p.about, pic: p.pic, wiki: base, page: p.title, src: [{url: linkTo(base, p.title), title: 'Fan wiki: ' + p.title + ' (CC BY-SA)'}], links: [[title.id, kind === 'place' ? 'part of its world' : kind === 'story' ? 'happens in it' : 'in it']],
+    facts: ['status', 'species', 'occupation', 'role'].map(k => [cap(k), wikiText(p.box[k] || '')]).filter(f => f[1] && f[1].length < 60 && !/^(n\/?a|unknown|none)$/i.test(f[1]))};
+  const mates = nodes.filter(o => o.kind === 'character' && near.get(o.id).has(title.id)), told = ties(p.box);
+  for (const o of mates) { const t = told.find(t => norm(t.to) === norm(o.page || o.name) || norm(t.to) === norm(o.name)); if (t) yield {t: 'link', from: 'new', to: o.id, why: t.why}; else if (count(p.text, o.name) > 3) yield {t: 'link', from: 'new', to: o.id, why: 'share scenes'}; }
+  yield {t: 'moved', id: 'new', to: title.name};
+}
 async function* fanDots(n, base, focus, signal, more) {
   const info = await fan(base, {meta: 'siteinfo', siprop: 'general', list: 'allcategories', acprop: 'size', acmin: 2, aclimit: 500}, signal), cats = (info.allcategories || []).filter(c => c.pages > 0).map(c => c.category), name = series(info.general?.sitename || base), main = info.general?.mainpage || '';
-  const twin = nodes.find(o => o !== n && o.kind === 'title' && o.wiki === base);
-  if (twin) { yield {t: 'same', id: twin.id}; return; }
+  if (focus && [norm(name), norm(main)].includes(norm(focus))) focus = '';
+  const twin = !more && titleOf(base, name, n);
+  if (twin) return yield* focus ? joinPage(twin, base, focus, signal) : [{t: 'same', id: twin.id}];
   const few = little() && !more, pick = (...res) => res.flatMap(re => cats.filter(c => re.test(c)));
   const [home] = await fanPages(base, [name], signal), front = !(home?.about && home.pic) && (await fan(base, {prop: 'extracts|pageimages', explaintext: 1, piprop: 'thumbnail', pithumbsize: 400, titles: main}, signal)).pages?.[0];
-  if (focus && [norm(name), norm(main)].includes(norm(focus))) focus = '';
   const about = home?.about || brief((front?.extract || '').split('\n').filter(l => l.length > 60).join(' '), 2), facts = [];
   for (const [k, label] of [['creator', 'Created by'], ['created by', 'Created by'], ['developer', 'Made by'], ['author', 'Written by'], ['studio', 'Studio'], ['genre', 'Genre'], ['episodes', 'Episodes'], ['seasons', 'Seasons']]) { const v = wikiText(home?.box[k] || ''); if (v && v.length < 80) facts.push([label, v]); }
   const src = t => [{url: linkTo(base, t), title: name + ' fan wiki: ' + t + ' (CC BY-SA)'}];
@@ -1116,7 +1192,7 @@ async function* lookup(n, words, url, page, signal) {
   }
   if (!page) return yield {t: 'unsure', ask: 'I couldn’t find that one.'};
   if (note) yield {t: 'title', note};
-  yield* page.base ? fanDots(n, page.base, '', signal) : titleDots(n, page, signal);
+  yield* page.base ? fanDots(n, page.base, page.focus || '', signal) : titleDots(n, page, signal);
 }
 async function* deeper(n, signal) { // Grow, for any dot
   if (n.wiki) return yield* n.kind === 'title' ? fanDots(n, n.wiki, '', signal, true) : fanDeeper(n, signal);
@@ -1177,7 +1253,7 @@ const ask = (main, prompt, files = []) => run(main, async (eat, signal) => {
 async function run(main, source, quiet) {
   const stop = new AbortController(), ids = {T: main.id}, later = [], made = [];
   const loose = main.kind === 'title';
-  let named = false, unsure = '', same = null;
+  let named = false, unsure = '', same = null, moved = '';
   if (!quiet) { jobs.set(main.id, stop); main.busy = true; showJobs(); refresh(); fitAll(); }
   const find = id => N.get(ids[id] || id);
   const eat = d => {
@@ -1188,10 +1264,11 @@ async function run(main, source, quiet) {
       put({...body(o), pic: o.pic || d.pic, wiki: d.wiki, page: d.page, src: [...o.src, ...d.src], about: copied && d.about ? d.about : o.about}, o.id); save(o.id); build(.2); refresh();
     } else if (d.t === 'choose') choices.set(main.id, d);
     else if (d.t === 'unsure') unsure = str(d.ask, 200) || 'What is it called?';
+    else if (d.t === 'moved' && find(str(d.id))) { same = find(str(d.id)).id; moved = str(d.to); }
     else if (d.t === 'same' && N.get(str(d.id)) && str(d.id) !== main.id) same = str(d.id);
     else if (d.t === 'title') {
       named = true;
-      put({...body(main), ...d, kind: main.kind, links: main.links, imgs: main.imgs, url: main.url, note: main.note || d.note, name: d.name || main.name, status: main.status, rating: main.rating, at: main.at, facts: [...main.facts, ...(Array.isArray(d.facts) ? d.facts : [])]}, main.id);
+      put({...body(main), ...d, kind: main.kind, links: main.links, imgs: main.imgs, url: main.url, note: main.note || d.note, name: d.name || main.name, status: main.status, score: main.score, at: main.at, facts: [...main.facts, ...(Array.isArray(d.facts) ? d.facts : [])]}, main.id);
       save(main.id); build(.3); showJobs(); if (loose) fileAway(main);
     } else if (d.t === 'link') { const a = find(str(d.from)), b = find(str(d.to)); if (!a || !b) later.push([d.from, d.to, d.why]); else if (join(a, b, d.why)) { save(a.id); build(.3); } else { const x = better(a, b, d.why); if (x) { save(x.id); build(.1); } } }
     else if (d.t === 'dot' && made.length < 40) {
@@ -1206,7 +1283,7 @@ async function run(main, source, quiet) {
   };
   try {
     await source(eat, stop.signal);
-    if (same) { N.delete(main.id); save(main.id); toast(N.get(same).name + ' is already in your bubble.'); }
+    if (same) { N.delete(main.id); save(main.id); toast(moved ? `Added ${N.get(same).name} to ${moved}.` : N.get(same).name + ' is already in your bubble.'); }
     else if (unsure && !made.length) { toast(unsure + (main.kind === 'title' ? ' Open the dot and fix its name, then press Grow. Or press Use my text.' : ' You can press Use my text instead.')); }
     else if (choices.has(main.id)) { if (!sheet.querySelector('.form')) open(main.id); }
     else if (!made.length && !named && !quiet) toast('Nothing new to add there.');
@@ -1244,7 +1321,7 @@ ${known(n)}`);
 const SHELF = new Set('movies films shows series anime animes games cartoons videos youtube youtubers documentaries books manga comics novels podcasts songs music dramas kdramas sitcoms musicals streams streamers smps shorts tv netflix sports genres categories favorites favourites watchlist'.split(' '));
 const GENRE = new Set('action horror comedy comedies romance fantasy adventure thriller thrillers mystery mysteries drama sci fi scifi superhero animated animation crime family kids historical war western'.split(' ')), FILLER = new Set('my your our the a of to in on and or for all favorite favorites favourite favourites best good great old new scary funny other more random watch watched watching list video stuff things youtube'.split(' '));
 const isShelf = t => { const w = norm(t).split(' ').filter(x => !FILLER.has(x) || SHELF.has(x)); return w.length > 0 && w.every(x => SHELF.has(x) || GENRE.has(x)); };
-function shelve(n) { n.kind = 'group'; delete n.status; delete n.rating; save(n.id); build(.3); return sortShelves(); }
+function shelve(n) { n.kind = 'group'; delete n.status; delete n.score; save(n.id); build(.3); return sortShelves(); }
 // Which titles belong in a category, judged from its name: "Anime", "TV shows", "Horror movies", "Movies and games".
 const opening1 = n => (n.about || '').split(/based on|adapted from/i)[0].slice(0, 260), isAnime = n => !/Game|Video|Movie/.test(n.type) && (n.type === 'Anime' || /\b(anime|manga)\b/i.test(opening1(n))) || n.type === 'Movie' && /\banime\b|japanese animat/i.test(opening1(n));
 const isVideo = n => n.type === 'Video' || /Series|Show/.test(n.type) && /youtube|web series|video series|\bsmp\b/i.test(opening1(n));
@@ -1444,7 +1521,7 @@ function sync(docs, sure, invite) {
   if (changed) { build(first ? 1 : .3); if (picked) N.has(picked) ? refresh() : shut(); }
   if (first && N.has('root')) {
     first = false; clearTimeout(slow); $('start').hidden = true; live();
-    for (let i = 0; i < (nodes.length > 600 ? 40 : 160); i++) sim.tick();
+    for (let i = 0; i < (nodes.length > 600 ? 80 : 300); i++) sim.tick();
     cam = {all: true}; steer(true); fitAll();
     setTimeout(() => sortShelves() && !picked && fitAll(), 900); // titles added before categories sorted themselves
   }
