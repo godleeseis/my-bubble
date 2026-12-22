@@ -50,20 +50,16 @@ input[type=color]::-webkit-color-swatch-wrapper{padding:0}input[type=color]::-we
 
 <style>
 #start{position:absolute;inset:0;display:grid;place-content:center;justify-items:center;gap:30px;padding:70px 24px 24px;text-align:center;z-index:1}
-#begin{position:relative;width:min(66vw,46vh,340px);aspect-ratio:1;border-radius:50%;padding:0 12%;font:600 clamp(20px,5.6vw,29px)/1.2 Unbounded,Figtree,sans-serif;color:#fff;background:
- radial-gradient(circle at 31% 24%,#ffffffd9 0 2.6%,#ffffff2e 5% 9%,#fff0 17%),
- radial-gradient(circle at 70% 80%,#5ed3f366,#5ed3f300 42%),
- radial-gradient(circle at 24% 66%,#ff7ac65c,#ff7ac600 46%),
- radial-gradient(circle at 76% 24%,#ffd75e4d,#ffd75e00 38%),
- radial-gradient(circle,#0e111600 56%,#ffffff40 71%);
- box-shadow:0 0 90px #ff7ac626,0 0 0 1.5px #ffffff6e inset;animation:float 6s ease-in-out infinite;transition:transform .85s cubic-bezier(.6,-.12,.3,1),opacity .3s .6s}
-#begin:hover{background-color:#ffffff0f}
-#start p{margin:0;max-width:30ch;color:var(--dim);transition:opacity .25s}
-#start.pop #begin{animation:none;transform:scale(.06);opacity:0}#start.pop p{opacity:0}
-@keyframes float{50%{transform:translateY(-10px) scale(1.015)}}
+#begin{position:relative;width:min(70vw,46vh,360px);aspect-ratio:1;border-radius:50%;padding:0 12%;background:none;opacity:0;will-change:transform;font:600 clamp(20px,5.6vw,29px)/1.2 Unbounded,Figtree,sans-serif;color:#fff}
+#begin.plain{background:radial-gradient(circle at 31% 24%,#ffffffd9 0 2.6%,#ffffff2e 5% 9%,#fff0 17%),radial-gradient(circle at 70% 80%,#5ed3f366,#5ed3f300 42%),radial-gradient(circle at 24% 66%,#ff7ac65c,#ff7ac600 46%),radial-gradient(circle,#0e111600 56%,#ffffff40 71%)}
+#film{position:absolute;inset:-25%;width:150%;height:150%;pointer-events:none}
+#label{position:relative;display:block;text-shadow:0 1px 14px #0009,0 0 3px #0008}
+#start p{margin:0;max-width:30ch;color:var(--dim)}#start.pop{pointer-events:none}#start.pop p{opacity:0!important;transition:opacity .5s}
+#find,#look,#fit,#add{animation:arrive .9s cubic-bezier(.2,.7,.2,1) both}#look{animation-delay:.07s}#fit{animation-delay:.14s}
+@keyframes arrive{from{opacity:0;translate:0 14px}}@keyframes rise{from{opacity:0;translate:0 46px}}
 </style>
 <section id="start">
-  <button id="begin" hidden>Start your bubble</button>
+  <button id="begin" hidden><canvas id="film" aria-hidden="true"></canvas><span id="label">Start your bubble</span></button>
   <p id="hello" role="status">Opening your bubble</p>
 </section>
 
@@ -73,6 +69,7 @@ input[type=color]::-webkit-color-swatch-wrapper{padding:0}input[type=color]::-we
 #bar input[type=text]{background:none;flex:1;border-radius:22px}
 #more{background:var(--panel);border-radius:24px;padding:8px;gap:6px}#more button{padding:6px 13px;font-size:15px}#fill{width:auto;max-width:100%;border-radius:22px;font-size:16px;font-weight:600}
 #sug{background:var(--panel);border-radius:24px;padding:6px 18px}
+#sug .more{color:var(--dim);padding:8px 0}
 #jobs{display:grid;gap:6px;justify-items:center}
 #jobs div{display:flex;align-items:center;gap:10px;background:var(--panel);border-radius:22px;padding-left:16px;font-size:15px;max-width:100%}
 #jobs span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -98,7 +95,7 @@ input[type=color]::-webkit-color-swatch-wrapper{padding:0}input[type=color]::-we
 </form>
 
 <style>
-#sheet{position:absolute;z-index:3;inset:auto 0 0;max-height:60%;overflow-y:auto;overscroll-behavior:contain;background:var(--panel);border-radius:26px 26px 0 0;padding:0 18px 24px;box-shadow:0 -10px 50px #0007}
+#sheet{position:absolute;z-index:3;inset:auto 0 0;max-height:60%;overflow-y:auto;overscroll-behavior:contain;background:var(--panel);border-radius:26px 26px 0 0;padding:0 18px 24px;box-shadow:0 -10px 50px #0007;animation:rise .42s cubic-bezier(.2,.8,.2,1)}
 #sheet header{position:sticky;top:0;background:var(--panel);display:flex;align-items:flex-start;gap:12px;padding:16px 0 10px;z-index:1}
 #sheet header div{flex:1}#sheet header small{display:flex;align-items:center;gap:7px;font-size:14px;color:var(--dim);margin-bottom:3px}
 i.dot{width:11px;height:11px;border-radius:50%;flex:none;display:inline-block}
@@ -148,7 +145,7 @@ const THEMES = { // each may set a layout; the rest use the plain web
   Galaxy: {bg: '#03040c', line: '#3d4a7a', dot: 'glow', c: {root: '#ffd23f', group: '#ff9d2e', title: '#ffd23f', character: '#b48cff', story: '#58b8f5', place: '#5fe08a', theme: '#ff8f8a', maker: '#3fd6c0', note: '#f58ad0'}, layout: 'spiral'},
   Paper: {bg: '#ffffff', line: '#9aa4a8', dot: 'bubble', c: {root: '#15181c', group: '#e2571c', title: '#e0197d', character: '#b57a00', story: '#0a86b0', place: '#218a48', theme: '#6b45d6', maker: '#c93a26', note: '#4a525c'}},
 };
-const look = {...structuredClone(THEMES.Night), layout: 'web', curve: false, size: 1, space: 1, weight: 1, drift: !calm, hide: []};
+const look = {...structuredClone(THEMES.Night), layout: 'web', curve: true, size: 1, space: 1, weight: 1, drift: !calm, hide: []};
 const N = new Map();
 const HEX = /^#[0-9a-f]{6}$/i;
 const str = (v, max = 400) => v == null || typeof v === 'object' ? '' : String(v).trim().slice(0, max);
@@ -157,13 +154,14 @@ const uid = () => 'n' + Date.now().toString(36) + Math.random().toString(36).sli
 // Everything from storage or from Claude goes through here, so the rest can trust the shape.
 function clean(d) {
   const o = {kind: KINDS[d.kind] ? d.kind : 'note', name: str(d.name, 120) || 'Untitled', at: +d.at || Date.now()};
-  for (const [k, max] of [['about', 1500], ['note', 4000], ['type', 40], ['year', 20], ['url', 1500], ['page', 250]]) if (str(d[k], max)) o[k] = str(d[k], max);
+  for (const [k, max] of [['about', 1500], ['note', 4000], ['type', 40], ['year', 20], ['url', 1500], ['page', 250], ['wiki', 200]]) if (str(d[k], max)) o[k] = str(d[k], max);
   if (o.url && !/^https?:\/\//i.test(o.url)) delete o.url;
   if (STATUS[d.status]) o.status = d.status;
   if (+d.rating) o.rating = Math.min(5, Math.max(1, Math.round(+d.rating)));
   if (HEX.test(d.color)) o.color = d.color;
+  if (o.wiki && !WIKIBASE.test(o.wiki)) delete o.wiki;
   if (/^Q\d+$/.test(d.q)) o.q = d.q;
-  if (/^https:\/\/((upload|thumb)\.wikimedia\.org|s4\.anilist\.co|i\.ytimg\.com)\//.test(d.pic)) o.pic = str(d.pic, 1500);
+  if (/^https:\/\/((upload|thumb)\.wikimedia\.org|s4\.anilist\.co|i\.ytimg\.com|static\.wikia\.nocookie\.net|[\w-]+\.wiki\.gg)\//.test(d.pic)) o.pic = str(d.pic, 1500);
   if (+d.size > 0) o.size = Math.min(3, +d.size);
   if (Number.isFinite(d.px) && Number.isFinite(d.py)) { o.px = d.px; o.py = d.py; }
   const arr = v => Array.isArray(v) ? v : [];
@@ -174,8 +172,8 @@ function clean(d) {
   o.src = arr(d.src).map(s => ({url: str(s?.url, 1500), title: str(s?.title, 120)})).filter(s => /^https?:\/\//i.test(s.url)).slice(0, 5);
   return o;
 }
-const LIVE = new Set(['id', 'x', 'y', 'vx', 'vy', 'fx', 'fy', 'index', 'r', 'born', 'ph', 'deg', 'depth', 'tx', 'ty', 'busy']);
-const body = n => Object.fromEntries(Object.entries(n).filter(([k]) => !LIVE.has(k)));
+const LIVE = new Set(['id', 'x', 'y', 'vx', 'vy', 'fx', 'fy', 'index', 'r', 'born', 'ph', 'deg', 'depth', 'tx', 'ty', 'busy', 'a', 'l', 's', 'X', 'Y']); // drawing state, never saved
+const body = clean; // only the known fields are ever saved
 
 /* ---------- storage ---------- */
 let store = null, assets = null, sample = null, canSearch = false, canSee = false;
@@ -286,7 +284,7 @@ function cut(a, b) {
 /* ---------- drawing ---------- */
 const cv = $('web'), g = cv.getContext('2d'), sel = d3.select(cv);
 let W = 0, H = 0, T = d3.zoomIdentity, picked = null, held = null, cam = null, needs = true, dark = true;
-const halos = {}, pics = {};
+const pics = {};
 function paint() {
   const [r, gr, b] = [1, 3, 5].map(i => parseInt(look.bg.slice(i, i + 2), 16));
   dark = r * .3 + gr * .59 + b * .11 < 140;
@@ -294,85 +292,121 @@ function paint() {
   s.setProperty('--bg', look.bg); s.setProperty('--ink', dark ? '#f3f4f1' : '#15181c'); s.setProperty('--hot', look.c.title); s.colorScheme = dark ? 'dark' : 'light';
   needs = true;
 }
-function halo(c) {
-  if (halos[c]) return halos[c];
-  const o = h('canvas', {width: 128, height: 128}), q = o.getContext('2d'), f = q.createRadialGradient(64, 64, 0, 64, 64, 64);
-  f.addColorStop(0, c + 'b0'); f.addColorStop(.35, c + '48'); f.addColorStop(1, c + '00');
-  q.fillStyle = f; q.fillRect(0, 0, 128, 128);
-  return halos[c] = o;
+const mix = (c, to, a) => '#' + [1, 3, 5].map(i => Math.round(parseInt(c.slice(i, i + 2), 16) * (1 - a) + parseInt(to.slice(i, i + 2), 16) * a).toString(16).padStart(2, '0')).join('');
+const sprites = {};
+function sprite(kind, c) { // each look of dot is painted once per colour, then stamped
+  const key = kind + c + (kind === 'bubble' ? look.bg : '');
+  if (sprites[key]) return sprites[key];
+  const o = h('canvas', {width: 160, height: 160}), q = o.getContext('2d'), rad = (x, y, r0, r1, ...stops) => { const f = q.createRadialGradient(x, y, r0, 80, 80, r1); stops.forEach(([a, col]) => f.addColorStop(a, col)); return f; }, disc = (f, r = 78) => { q.fillStyle = f; q.beginPath(); q.arc(80, 80, r, 0, 7); q.fill(); };
+  if (kind === 'halo') disc(rad(80, 80, 0, 80, [0, c + 'a8'], [.22, c + '66'], [.45, c + '2b'], [.7, c + '0e'], [1, c + '00']), 80);
+  else if (kind === 'orb' || kind === 'star') {
+    disc(rad(56, 50, 2, 80, [0, mix(c, '#ffffff', kind === 'star' ? 1 : .72)], [.32, mix(c, '#ffffff', kind === 'star' ? .5 : .18)], [.68, c], [1, mix(c, '#000000', .34)]));
+    q.globalCompositeOperation = 'source-atop'; disc(rad(96, 118, 0, 62, [0, mix(c, '#ffffff', .6) + '70'], [1, c + '00'])); // light bouncing back from below
+  } else { // a little soap bubble
+    disc(look.bg); disc(rad(80, 80, 20, 78, [0, c + '1c'], [.62, c + '2e'], [.88, c + '9c'], [1, c]));
+  }
+  if (kind !== 'halo') { q.globalCompositeOperation = 'source-over'; q.save(); q.translate(54, 44); q.rotate(-.7); q.scale(1, .55); const f = q.createRadialGradient(0, 0, 0, 0, 0, 22); f.addColorStop(0, '#ffffffd8'); f.addColorStop(1, '#ffffff00'); q.fillStyle = f; q.fillRect(-24, -24, 48, 48); q.restore(); }
+  return sprites[key] = o;
 }
 const picUrl = id => pics[id]?.local || (id.startsWith('https:') ? id : '/_blob/' + id), faces = n => n.pic ? [...n.imgs, n.pic] : n.imgs;
 function pic(id) {
   const p = pics[id] ||= {};
-  if (!p.img) { p.img = new Image(); p.img.onload = () => { p.ok = true; needs = true; }; p.img.src = picUrl(id); }
+  if (!p.img) { p.img = new Image(); p.img.referrerPolicy = 'no-referrer'; p.img.onload = () => { p.ok = performance.now(); needs = true; }; p.img.src = picUrl(id); } // fan wikis refuse pictures that say where they're shown
   return p.ok && p.img;
 }
+const motes = Array.from({length: 34}, () => ({x: Math.random(), y: Math.random(), z: .25 + Math.random() * .75, p: Math.random() * 7}));
+const toward = (v, goal, k) => v == null ? goal : Math.abs(goal - v) < .004 ? goal : v + (goal - v) * k;
+let landed = 1, slowness = 0, last = 0; // landed: how far the opening bubble has become the first dot
+function backdrop(now) {
+  g.fillStyle = look.bg; g.fillRect(0, 0, W, H);
+  const f = g.createRadialGradient(W / 2, H * .46, 0, W / 2, H * .46, Math.max(W, H) * .7), glow = mix(look.bg, dark ? look.line : '#ffffff', dark ? .13 : .5);
+  f.addColorStop(0, glow); f.addColorStop(1, look.bg); g.fillStyle = f; g.fillRect(0, 0, W, H);
+  if (!look.drift) return;
+  const wrap = (v, m) => ((v % m) + m) % m; // specks that slide slower than the web, so it feels deep
+  for (const m of motes) {
+    const x = wrap(m.x * W + T.x * m.z * .14 + Math.sin(now * .0002 + m.p) * 14, W + 20) - 10, y = wrap(m.y * H + T.y * m.z * .14 - now * .006 * m.z, H + 20) - 10, s = m.z * 5;
+    g.globalAlpha = (.1 + .16 * m.z) * (.65 + .35 * Math.sin(now * .001 + m.p)); g.drawImage(sprite('halo', dark ? mix(look.line, '#ffffff', .45) : look.line), x - s, y - s, s * 2, s * 2);
+  }
+  g.globalAlpha = 1;
+}
 function draw(now) {
-  const dpr = Math.min(2, devicePixelRatio || 1), k = T.k;
-  g.setTransform(dpr, 0, 0, dpr, 0, 0); g.fillStyle = look.bg; g.fillRect(0, 0, W, H);
+  const dpr = Math.min(2, devicePixelRatio || 1), k = T.k, dt = Math.min(60, now - last); last = now;
+  slowness = slowness * .96 + (dt > 24 ? .04 : 0); // busy phones lose the extras, never the web
+  const rich = slowness < .5 && edges.length < 420, pace = 1 - .86 ** (dt / 16), snap = calm ? 1 : pace;
+  g.setTransform(dpr, 0, 0, dpr, 0, 0); backdrop(now);
   g.translate(T.x, T.y); g.scale(k, k);
   const lit = picked && near.get(picked) ? new Set([picked, ...near.get(picked).keys()]) : null;
-  const px = n => n.x + (look.drift && n !== held ? Math.sin(now * .0005 + n.ph) * 2.4 : 0), py = n => n.y + (look.drift && n !== held ? Math.cos(now * .0004 + n.ph * 2) * 2.4 : 0);
-  g.lineCap = 'round';
-  for (const {source: a, target: b} of edges) {
-    if (!shown(a) || !shown(b)) continue;
-    const [o, n] = a.born > b.born ? [b, a] : [a, b], p = calm ? 1 : Math.min(1, (now - n.born) / 450);
-    const hot = lit && (a.id === picked || b.id === picked), x = px(o), y = py(o), X = x + (px(n) - x) * p, Y = y + (py(n) - y) * p;
-    g.globalAlpha = lit ? hot ? .95 : .1 : Math.min(1, .5 * look.weight);
-    g.strokeStyle = hot ? color(N.get(picked)) : look.line; g.lineWidth = (hot ? 1.7 : 1) * look.weight / Math.sqrt(k);
-    g.beginPath(); g.moveTo(x, y);
-    look.curve ? g.quadraticCurveTo((x + X) / 2 - (Y - y) * .18, (y + Y) / 2 + (X - x) * .18, X, Y) : g.lineTo(X, Y);
-    g.stroke();
-  }
   let moving = false;
+  for (const n of nodes) { // ease everything toward where it should be, so nothing jumps
+    const goal = lit && !lit.has(n.id) ? .16 : 1; n.a = toward(n.a, goal, snap); if (n.a !== goal) moving = true;
+    const sway = look.drift && n !== held; n.X = n.x + (sway ? Math.sin(now * .0005 + n.ph) * 2.6 : 0); n.Y = n.y + (sway ? Math.cos(now * .0004 + n.ph * 2) * 2.6 : 0);
+  }
+  g.lineCap = 'round';
+  edges.forEach((e, i) => {
+    const {source: a, target: b} = e;
+    if (!shown(a) || !shown(b)) return;
+    const [o, n] = a.born > b.born ? [b, a] : [a, b], raw = calm ? 1 : Math.max(0, Math.min(1, (now - n.born) / 620)), p = raw * raw * (3 - 2 * raw), hot = lit && (a.id === picked || b.id === picked);
+    e.h = toward(e.h, hot ? 1 : 0, snap); if (p < 1 || e.h !== +!!hot) moving = true;
+    const bend = look.curve ? (i % 2 ? .13 : -.13) : 0, cx = (o.X + n.X) / 2 - (n.Y - o.Y) * bend, cy = (o.Y + n.Y) / 2 + (n.X - o.X) * bend, at = t => [(1 - t) ** 2 * o.X + 2 * t * (1 - t) * cx + t * t * n.X, (1 - t) ** 2 * o.Y + 2 * t * (1 - t) * cy + t * t * n.Y], [X, Y] = at(p);
+    const vis = Math.min(o.a, n.a), alpha = vis * (Math.min(1, .55 * look.weight) + e.h * .4), co = color(o), cn = color(n);
+    let ink = look.line;
+    if (rich) { ink = g.createLinearGradient(o.X, o.Y, n.X, n.Y); const mid = e.h > .5 ? mix(co, cn, .5) : look.line; ink.addColorStop(0, co); ink.addColorStop(.3, mid); ink.addColorStop(.7, mid); ink.addColorStop(1, cn); }
+    const path = () => { g.beginPath(); g.moveTo(o.X, o.Y); g.quadraticCurveTo(o.X + (cx - o.X) * p, o.Y + (cy - o.Y) * p, X, Y); g.stroke(); };
+    g.strokeStyle = ink;
+    if (e.h > .02) { g.globalAlpha = alpha * .2 * e.h; g.lineWidth = 9 * look.weight / Math.sqrt(k); path(); } // soft light around a chosen line
+    g.globalAlpha = alpha; g.lineWidth = (1.15 + e.h * .9) * look.weight / Math.sqrt(k); path();
+    const spark = (x, y, size, al) => { g.globalAlpha = al; const s = size / Math.sqrt(k); g.drawImage(sprite('halo', mix(cn, '#ffffff', dark ? .55 : 0)), x - s, y - s, s * 2, s * 2); };
+    if (p > 0 && p < 1) spark(X, Y, 11, 1); // the tip of a line while it draws itself
+    else if (look.drift && rich && (hot || edges.length < 260)) { e.p ??= Math.random() * 5; const t = (now * .00036 + e.p) % (hot ? 1.5 : 5); if (t < 1) spark(...at(a === o ? t : 1 - t), hot ? 8 : 6, vis * Math.sin(t * Math.PI) * (hot ? 1 : .75)); }
+  });
   const seen = [];
   for (const n of nodes) {
     if (!shown(n)) continue;
-    const want = radius(n), age = calm || n.id === 'root' ? 1 : Math.max(0, Math.min(1, (now - n.born - 330) / 420));
-    n.r = n.r == null ? want : n.r + (want - n.r) * .12;
-    if (age < 1 || Math.abs(want - n.r) > .1 || n.busy) moving = true;
-    const r = n.r * (1 - (1 - age) ** 3) * (1 + Math.sin(age * Math.PI) * .25), x = px(n), y = py(n), c = color(n), off = lit && !lit.has(n.id);
-    if (r < .2 || x * k + T.x < -80 || x * k + T.x > W + 80 || y * k + T.y < -80 || y * k + T.y > H + 80) continue;
-    if (look.dot === 'glow' && !off) {
-      g.globalAlpha = n.kind === 'title' || n.kind === 'root' ? .85 : .5; g.globalCompositeOperation = dark ? 'lighter' : 'source-over';
-      const R = r * (n.kind === 'title' || n.kind === 'root' ? 3.4 : 2.8); g.drawImage(halo(c), x - R, y - R, R * 2, R * 2);
-      g.globalCompositeOperation = 'source-over';
+    const want = radius(n), root = n.id === 'root', age = calm ? 1 : root ? 1 : Math.max(0, Math.min(1, (now - n.born - 430) / 700));
+    n.r = toward(n.r, want, pace * .7); if (age < 1 || n.r !== want || n.busy) moving = true;
+    const pop = age ? 1 + 2.4 * (age - 1) ** 3 + 1.4 * (age - 1) ** 2 : 0, r = n.r * pop * (root ? landed : 1), x = n.X, y = n.Y, c = color(n), hub = n.kind === 'title' || root;
+    if (r < .2 || x * k + T.x < -90 || x * k + T.x > W + 90 || y * k + T.y < -90 || y * k + T.y > H + 90) continue;
+    const ripple = (now - n.born - 430) / 1100; // a ring rolls out as a dot lands
+    if (!calm && ripple > 0 && ripple < 1) { moving = true; g.globalAlpha = (1 - ripple) ** 2 * .75; g.strokeStyle = c; g.lineWidth = 1.6 * (1 - ripple) + .3; g.beginPath(); g.arc(x, y, r + (1 - (1 - ripple) ** 3) * (hub ? 54 : 26), 0, 7); g.stroke(); }
+    if (look.dot === 'glow') {
+      const beat = look.drift ? 1 + Math.sin(now * .0013 + n.ph) * .07 : 1, R = r * (hub ? 3.7 : 3.1) * beat;
+      g.globalAlpha = n.a * n.a * (hub ? .95 : .68); g.globalCompositeOperation = dark ? 'lighter' : 'source-over'; g.drawImage(sprite('halo', c), x - R, y - R, R * 2, R * 2); g.globalCompositeOperation = 'source-over';
     }
-    g.globalAlpha = off ? .2 : 1;
+    g.globalAlpha = n.a < 1 ? .12 + n.a * .88 : 1;
     const im = faces(n)[0] && pic(faces(n)[0]), hollow = n.status === 'want' && !im;
-    g.beginPath(); g.arc(x, y, r, 0, 7);
-    if (look.dot === 'bubble' || hollow) {
-      g.fillStyle = look.bg; g.fill(); g.fillStyle = c + (hollow ? '22' : '40'); g.fill(); g.strokeStyle = c; g.lineWidth = Math.max(1.2, r * .13); g.stroke();
-      if (look.dot === 'bubble') { g.beginPath(); g.arc(x, y, r * .64, 3.5, 4.5); g.lineWidth = Math.max(1, r * .11); g.stroke(); }
-    } else { g.fillStyle = c; g.fill(); }
+    if (look.dot === 'flat' && !hollow) { g.fillStyle = c; g.beginPath(); g.arc(x, y, r, 0, 7); g.fill(); }
+    else g.drawImage(sprite(look.dot === 'bubble' || hollow ? 'bubble' : hub ? 'star' : 'orb', c), x - r, y - r, r * 2, r * 2);
     if (im) {
-      g.save(); g.beginPath(); g.arc(x, y, r * .9, 0, 7); g.clip();
-      const s = Math.max(2 * r / im.width, 2 * r / im.height); g.drawImage(im, x - im.width * s / 2, y - im.height * s / 2, im.width * s, im.height * s); g.restore();
-    } else if (look.dot === 'glow' && !hollow && (n.kind === 'title' || n.kind === 'root')) { g.fillStyle = '#ffffffd0'; g.beginPath(); g.arc(x, y, r * .42, 0, 7); g.fill(); }
-    if (n.busy) { g.strokeStyle = c; g.lineWidth = 2; g.setLineDash([6, 7]); g.lineDashOffset = -now * .03; g.beginPath(); g.arc(x, y, r + 8, 0, 7); g.stroke(); g.setLineDash([]); }
-    if (n.id === picked) { g.strokeStyle = dark ? '#fff' : '#15181c'; g.lineWidth = 2 / k; g.beginPath(); g.arc(x, y, r + 5 / k, 0, 7); g.stroke(); }
-    if (age > .6) seen.push([n, x * k + T.x, (y + r) * k + T.y, off]);
+      const f = calm ? 1 : Math.min(1, (now - pics[faces(n)[0]].ok) / 600), full = g.globalAlpha; if (f < 1) moving = true;
+      g.save(); g.beginPath(); g.arc(x, y, r * .9, 0, 7); g.clip(); g.globalAlpha = full * Math.max(0, f);
+      const s = Math.max(2 * r / im.width, 2 * r / im.height); g.drawImage(im, x - im.width * s / 2, y - im.height * s / 2, im.width * s, im.height * s);
+      if (look.dot !== 'flat') { const sh = g.createLinearGradient(x - r * .6, y - r, x + r * .4, y + r); sh.addColorStop(0, '#ffffff52'); sh.addColorStop(.42, '#ffffff00'); sh.addColorStop(1, '#00000048'); g.fillStyle = sh; g.fillRect(x - r, y - r, r * 2, r * 2); }
+      g.restore();
+    }
+    if (n.busy) { const s = now * .004; g.strokeStyle = c; g.lineWidth = 2; for (const q of [0, 2.09, 4.19]) { g.beginPath(); g.arc(x, y, r + 8, s + q, s + q + 1.1); g.stroke(); } }
+    n.s = toward(n.s, n.id === picked ? 1 : 0, snap); if (n.s > .01) { const s = now * .0007, R = r + (5 + (1 - n.s) * 14) / k; moving = true; g.globalAlpha = n.s; g.strokeStyle = dark ? '#fff' : '#15181c'; g.lineWidth = 2 / k; for (const q of [0, Math.PI]) { g.beginPath(); g.arc(x, y, R, s + q, s + q + 2.5); g.stroke(); } }
+    seen.push([n, x * k + T.x, (y + r) * k + T.y, age > .5 && landed > .9]);
   }
-  // Names are placed biggest dot first, and one that would sit on another is left out.
+  // Names are placed biggest dot first, and one that would sit on another fades out.
   g.setTransform(dpr, 0, 0, dpr, 0, 0); g.textAlign = 'center'; g.textBaseline = 'top'; g.lineJoin = 'round';
-  const boxes = [], rank = s => (s[0].id === picked ? 1e4 : 0) + (lit?.has(s[0].id) ? 1e3 : 0) + (s[0].kind === 'root' || s[0].kind === 'title' || s[0].kind === 'group' ? 100 : 0) + s[0].r;
-  for (const [n, x, y, off] of seen.sort((a, b) => rank(b) - rank(a))) {
-    if (boxes.length > 90) break;
-    const big = n.kind === 'title' || n.kind === 'root' || n.kind === 'group';
-    if (off || !big && !lit && k * n.r < 5.5) continue;
-    g.font = `${big ? 700 : 500} ${big ? 15 : 13}px Figtree,system-ui,sans-serif`;
+  const boxes = [], isBig = n => n.kind === 'root' || n.kind === 'title' || n.kind === 'group', rank = s => (s[0].id === picked ? 1e4 : 0) + (lit?.has(s[0].id) ? 1e3 : 0) + (isBig(s[0]) ? 100 : 0) + (s[0].l || 0) * 4 + s[0].r;
+  for (const [n, x, y, ready] of seen.sort((a, b) => rank(b) - rank(a))) {
+    const big = isBig(n); g.font = `${big ? 700 : 500} ${big ? 15 : 13}px Figtree,system-ui,sans-serif`;
     const t = n.name.length > 28 ? n.name.slice(0, 27) + '…' : n.name, w = g.measureText(t).width / 2 + 4, box = [x - w, y + 4, x + w, y + 23];
-    if (!big && n.id !== picked && seen.some(s => s[0] !== n && s[1] > box[0] - 3 && s[1] < box[2] + 3 && s[2] > box[1] && s[2] - s[0].r * k * 2 < box[3])) continue;
-    if (boxes.some(b => b[0] < box[2] && b[2] > box[0] && b[1] < box[3] && b[3] > box[1])) continue;
-    boxes.push(box);
-    g.strokeStyle = look.bg; g.lineWidth = 4; g.globalAlpha = .8; g.strokeText(t, x, y + 6); g.globalAlpha = 1;
+    const fits = ready && boxes.length < 90 && !(lit && !lit.has(n.id)) && (big || lit || k * n.r >= 5.5) && !(!big && n.id !== picked && seen.some(s => s[0] !== n && s[1] > box[0] - 3 && s[1] < box[2] + 3 && s[2] > box[1] && s[2] - s[0].r * k * 2 < box[3])) && !boxes.some(b => b[0] < box[2] && b[2] > box[0] && b[1] < box[3] && b[3] > box[1]);
+    if (fits) boxes.push(box);
+    n.l = toward(n.l ?? 0, fits ? 1 : 0, snap); if (n.l !== +fits) moving = true;
+    if (n.l < .02) continue;
+    g.strokeStyle = look.bg; g.lineWidth = 4; g.globalAlpha = .8 * n.l; g.strokeText(t, x, y + 6); g.globalAlpha = n.l;
     g.fillStyle = dark ? '#f3f4f1' : '#15181c'; g.fillText(t, x, y + 6);
   }
+  g.globalAlpha = 1;
   return moving;
 }
 function frame(now) {
   requestAnimationFrame(frame);
-  if (!nodes.length || document.hidden) return;
+  if (document.hidden) return;
+  if (!nodes.length) { if (look.drift || needs) { g.setTransform(cv.width / (W || 1), 0, 0, cv.height / (H || 1), 0, 0); backdrop(now); needs = false; } return; }
   const hot = sim.alpha() > .004;
   if (hot) sim.tick();
   if (cam) steer();
@@ -438,7 +472,7 @@ function panel(title, over, ...kids) {
   sheet.replaceChildren(h('header', {}, h('div', {}, over && h('small', {}, over), h('h2', {}, title)), h('button', {onclick: shut}, 'Close')), ...kids.flat().filter(Boolean));
   sheet.hidden = false; sheet.scrollTop = 0; $('add').hidden = W < 820; needs = true;
 }
-function shut() { sheet.hidden = true; picked = null; $('add').hidden = !N.has('root'); needs = true; }
+function shut() { sheet.hidden = true; picked = null; $('add').hidden = !N.has('root') || landed < 1; needs = true; }
 function open(id, keep) {
   const n = N.get(id);
   if (!n) return shut();
@@ -459,7 +493,7 @@ function view(n) {
   if (title && groups.story) { const have = new Set(groups.story.map(s => s[0].id)); for (const [o] of groups.story) for (const [id, why] of near.get(o.id)) if (N.get(id)?.kind === 'story' && !have.has(id)) { have.add(id); groups.story.push([N.get(id), why]); } }
   const wantsStory = title && n.status !== 'want' && !groups.story;
   panel(n.name, [dot(color(n)), [KINDS[n.kind][0], n.type, n.year].filter((v, i, a) => v && a.indexOf(v) === i).join(', ')],
-    faces(n).length && h('div', {className: 'shots'}, faces(n).map(i => h('img', {src: picUrl(i), alt: 'Picture for ' + n.name, onerror: e => e.target.remove()}))),
+    faces(n).length && h('div', {className: 'shots'}, faces(n).map(i => h('img', {referrerPolicy: 'no-referrer', src: picUrl(i), alt: 'Picture for ' + n.name, onerror: e => e.target.remove()}))),
     n.about && h('p', {}, n.about),
     n.busy && h('p', {}, 'Filling this in. New dots will keep appearing.'),
     title && seg(STATUS, n.status, k => { n.status = k; save(n.id); open(n.id, true); needs = true; }),
@@ -468,7 +502,7 @@ function view(n) {
     n.note && [h('h3', {}, 'Your notes'), h('p', {}, n.note)],
     h('div', {className: 'row'},
       n.kind === 'root' || n.kind === 'group' ? h('button', {className: 'go', onclick: () => { into = n.id; shut(); showMore(); $('what').focus(); }}, 'Add something here')
-        : canFill() && !n.busy && n.kind !== 'story' && n.kind !== 'note' && h('button', {className: 'go', onclick: () => grow(n)}, wantsStory ? 'Add the story' : 'Grow this dot'),
+        : canFill() && !n.busy && (n.wiki || n.kind !== 'story' && n.kind !== 'note') && h('button', {className: 'go', onclick: () => grow(n)}, wantsStory ? 'Add the story' : 'Grow this dot'),
       h('button', {onclick: () => edit(n)}, 'Edit'),
       n.kind !== 'root' && h('button', {onclick: () => addDot(n)}, 'Add a dot'),
       n.kind !== 'root' && !n.busy && h('button', {onclick: () => ownText(n)}, 'Use my text'),
@@ -585,7 +619,7 @@ function looks() {
     !calm && seg({1: 'Drifting', 0: 'Still'}, String(+look.drift), again(k => look.drift = k === '1')),
     h('h3', {}, 'Colours'), h('div', {className: 'swatches'}, tint('Background', () => look.bg, v => look.bg = v), tint('Lines', () => look.line, v => look.line = v), Object.keys(KINDS).map(k => tint(KINDS[k][0], () => look.c[k], v => look.c[k] = v))),
     nodes.some(n => n.px != null) && h('button', {onclick: () => { const p = nodes.filter(n => n.px != null); p.forEach(n => { delete n.px; delete n.py; }); save(...p.map(n => n.id)); re(1); looks(); fitAll(); }}, 'Let every moved dot float again'),
-    FREE && h('p', {}, 'Info comes from Wikipedia, Wikidata, AniList, TVmaze and YouTube. Each dot links to its source.')));
+    FREE && h('p', {}, 'Info comes from Wikipedia, Wikidata, Fandom, AniList, TVmaze and YouTube. Fan wiki searches and unusual links are read through Jina Reader. Each dot links to its source.')));
   sheet.scrollTop = y;
 }
 
@@ -623,15 +657,17 @@ const NOTIT = /\b(director|programmer|designer|developer|company|actor|actress|c
 
 async function search(words, signal) {
   const hint = words.match(/\b(movie|film|game|show|series|anime|cartoon)\b/i)?.[0].toLowerCase().replace('movie', 'film').replace('show', 'series'), w = norm(words), w2 = norm(words.replace(/\b(the )?(movie|film|game|show|tv|series|anime|cartoon)\b/gi, ''));
-  const sets = await Promise.all([wiki({generator: 'search', gsrsearch: words, gsrlimit: 10, ...PAGE}, signal), wiki({generator: 'prefixsearch', gpssearch: words, gpslimit: 8, ...PAGE}, signal)]);
+  const sets = await Promise.all([wiki({generator: 'search', gsrsearch: words, gsrlimit: 10, gsrenablerewrites: 1, ...PAGE}, signal), wiki({generator: 'prefixsearch', gpssearch: words, gpslimit: 8, ...PAGE}, signal)]);
   const all = new Map();
   for (const s of sets) for (const p of s.query?.pages || []) if (!all.has(p.pageid) || all.get(p.pageid).index > p.index) all.set(p.pageid, p);
   for (const p of all.values()) {
     const t = norm(bare(p.title)), d = p.description || '';
+    const tw = t.split(' '), near4 = (a, b) => a.slice(0, 4) === b.slice(0, 4), qw = (w2 || w).split(' ');
     p.exact = t === w || t === w2;
+    p.fits = p.exact || qw.every(x => tw.some(y => near4(x, y))) || tw.length > 1 && tw.every(y => w.split(' ').includes(y));
     p.score = (t === w ? 7 : t === w2 ? 6 : t.startsWith(w) || w.startsWith(t + ' ') ? 2 : 0) + (WATCHY.test(d) ? 4 : -5) - (NOTIT.test(d) ? 6 : 0) + (hint && (d + p.title).toLowerCase().includes(hint) ? 3 : 0) - p.index * .3 - (/franchise/i.test(d) ? 1.5 : 0);
   }
-  return [...all.values()].filter(p => p.score > 0).sort((a, b) => b.score - a.score);
+  return [...all.values()].filter(p => p.score > 0 && p.fits).sort((a, b) => b.score - a.score);
 }
 const pageOf = async (title, signal) => (await wiki({titles: title, ...PAGE}, signal)).query?.pages?.find(p => !p.missing);
 async function pageOfItem(q, signal) {
@@ -643,6 +679,8 @@ async function pageOfItem(q, signal) {
 const IDS = [[/imdb\.com\/(?:\w\w\/)?title\/(tt\d+)/, 'P345'], [/netflix\.com\/(?:[\w-]+\/)?title\/(\d+)/, 'P1874'], [/steampowered\.com\/app\/(\d+)/, 'P1733'], [/letterboxd\.com\/film\/([\w-]+)/, 'P6127'],
   [/rottentomatoes\.com\/((?:m|tv)\/[\w-]+)/, 'P1258'], [/myanimelist\.net\/anime\/(\d+)/, 'P4086'], [/anilist\.co\/anime\/(\d+)/, 'P8729'], [/themoviedb\.org\/movie\/(\d+)/, 'P4947'], [/themoviedb\.org\/tv\/(\d+)/, 'P4983']];
 async function readLink(url, signal) {
+  const w = url.match(WIKI);
+  if (w && !/wikipedia|wikimedia/.test(url)) return {fan: w[1].replace(/^http:/, 'https:'), focus: decodeURIComponent(w[2] || '').replace(/_/g, ' ')};
   for (const [re, prop] of IDS) {
     const id = url.match(re)?.[1];
     if (!id) continue;
@@ -655,8 +693,15 @@ async function readLink(url, signal) {
     const v = await fetchJSON((/tiktok/.test(u.hostname) ? 'https://www.tiktok.com/oembed?url=' : 'https://noembed.com/embed?url=') + encodeURIComponent(url), signal).catch(e => { if (e?.name === 'AbortError') throw e; });
     return v?.title ? {video: v} : {};
   }
+  // Any other page: only trust an exact title match, and otherwise read the page itself.
   const slug = decodeURIComponent(u.pathname.split('/').filter(s => /[a-z]{3}/i.test(s)).pop() || '').replace(/\.\w+$/, '').replace(/[-_+]+/g, ' ').replace(/\b\d{5,}\b/g, '').trim();
-  return slug ? {words: slug} : {};
+  const sure = async t => t && (await search(t.slice(0, 120), signal)).find(p => p.exact);
+  let page = await sure(slug); if (page) return {page};
+  const doc = await maybe(relay(url, signal)); if (!doc) return {words: slug, strict: true};
+  const title = (doc.match(/^Title: (.+)$/m)?.[1] || slug).replace(/^(watch|stream|play) /i, '').split(/ [|–—·-] | \| /)[0].trim();
+  page = await sure(title); if (page) return {page};
+  const text = doc.replace(/^[\s\S]*?Markdown Content:\n?/, '').replace(/!\[[^\]]*\]\([^)]*\)/g, '').replace(/\[([^\]]*)\]\([^)]*\)/g, '$1').replace(/[*_`#>]+/g, '').split('\n').map(l => l.trim()).filter(l => l.length > 60 && /[.!?]["”’)]?$/.test(l)).join('\n');
+  return text.length > 200 ? {read: {title, text: text.slice(0, 12000)}} : {words: title, strict: true};
 }
 
 /* reading plain text */
@@ -687,7 +732,7 @@ function names(text) { // the people and things a text keeps naming
 }
 function headline(s) { // "After the crash, Rick wakes alone in a hospital, where..." -> "Rick wakes alone in a hospital"
   let t = s.replace(/\([^)]*\)/g, '').replace(/["“”]/g, '').replace(/\s+/g, ' ').replace(/[.!?]+$/, '');
-  for (let i = 0; i < 2; i++) { const cut = t.replace(/^(After|When|While|As|On|In|At|During|Once|Because|To|Since|Although|Upon|Before|With|Following|Later|Sometime later|Meanwhile|However|Eventually|Soon|Now|Unable|Despite|By|\p{Lu}\p{Ll}+ing|Years later|The next day|Finally|Instead|There)\b[^,]*, */u, ''); if (cut.split(' ').length > 2) t = cut; }
+  for (let i = 0; i < 3; i++) { const cut = t.replace(/^(?:including|such as|along with|especially|which|who)\b[^,]*, */i, '').replace(/^(After|When|While|As|On|In|At|During|Once|Because|To|Since|Although|Upon|Before|With|Following|Later|Sometime later|Meanwhile|However|Eventually|Soon|Now|Unable|Despite|By|\p{Lu}\p{Ll}+ing|Years later|The next day|Finally|Instead|There)\b[^,]*, */u, ''); if (cut.split(' ').length > 2) t = cut; }
   t = t.replace(/^(\p{Lu}[^,]{1,40}), (?:a|an|the|his|her|their|who|another|now|one)\b[^,]*, /u, '$1 '); // drop "Peeta, a baker's son,"
   t = t.split(/[,;:]| [-–—] | where | who | whom | while | whilst | which | before | after | when | but | because | so that | as (?:they|he|she|it|the) | and (?=\p{Ll}+s )/u)[0];
   const w = t.trim().split(' ').slice(0, 8);
@@ -793,6 +838,138 @@ async function* titleDots(n, page, signal, more) {
     for (const c of chars.filter(c => c.actor).slice(0, 3)) yield dot({name: c.actor}, 'maker', [[ids.get(norm(c.name)), 'plays them'], ['T', 'stars in it']]);
   }
 }
+/* fan wikis: Fandom, wiki.gg and other sites that run on the same software */
+// Reads a page that won't talk to other websites directly. Only used for searching all fan wikis and for links nothing else understands.
+async function relay(url, signal, again = true) {
+  const r = await fetch('https://r.jina.ai/' + url, {signal});
+  if (r.status === 429 && again) { await wait(1500); return relay(url, signal, false); }
+  if (!r.ok) throw {code: 'http' + r.status};
+  return r.text();
+}
+const WIKI = /^(https?:\/\/[\w.-]+\.(?:fandom\.com|wiki\.gg|miraheze\.org|wiki)(?:\/(?!wiki)[a-z]{2}(?:-[a-z]+)?(?=\/))?)(?:\/(?:wiki|w)\/([^?#]*))?/i;
+const WIKIBASE = /^https:\/\/[\w.-]+(\/[a-z-]{2,8})?$/i;
+const paths = {};
+async function fan(base, q, signal) {
+  for (const p of paths[base] ? [paths[base]] : ['/api.php', '/w/api.php']) try {
+    const r = await fetchJSON(base + p + '?action=query&format=json&formatversion=2&redirects=1&origin=*&' + new URLSearchParams(q), signal); paths[base] = p; return r.query || {};
+  } catch (e) { if (e?.name === 'AbortError' || paths[base]) throw e; }
+  throw {code: 'nowiki'};
+}
+// Finds the wiki that talks about these words the most, whatever the wiki itself is called.
+async function fanSearch(words, signal) {
+  const text = await maybe(relay('https://services.fandom.com/unified-search/page-search?query=' + encodeURIComponent(words) + '&lang=en&limit=12&page=0&namespace=0', signal)) || '', want = norm(words).split(' ').filter(w => w.length > 1), found = new Map();
+  text.split('{"id":').slice(1).forEach((part, i) => {
+    const get = k => part.match(new RegExp(`"${k}":"((?:\\\\.|[^"\\\\])*)"`))?.[1].replace(/\\(.)/g, '$1') || '', m = get('url').match(WIKI), about = ' ' + norm(get('title') + ' ' + get('content') + ' ' + get('sitename')) + ' ';
+    if (!m || want.filter(w => about.includes(' ' + w)).length < Math.max(1, want.length * .6)) return;
+    const f = found.get(m[1]) || {base: m[1], title: series(get('sitename')), description: 'Fan wiki' + (get('hub') ? ', ' + get('hub') : ''), score: 0};
+    f.score += 1 / (i + 2) + (norm(f.title) === norm(words) ? 1 : 0); found.set(m[1], f);
+  });
+  if (!found.size) for (const host of new Set([want.join(''), want.join('-')])) { // the search is down or empty: try the obvious address
+    const base = `https://${host}.fandom.com`, g = host && await maybe(fan(base, {meta: 'siteinfo', siprop: 'general'}, signal));
+    if (g?.general) { found.set(base, {base, title: series(g.general.sitename), description: 'Fan wiki', score: 1}); break; }
+  }
+  return [...found.values()].sort((a, b) => b.score - a.score);
+}
+const series = s => s.replace(/\s*[|–-]?\s*(the )?(official )?(fandom|wikia|wiki|encyclopedia|database)\b.*$/i, '').trim() || s;
+function wikiText(raw) { // wiki code to plain sentences, keeping the == headings ==
+  let t = raw.replace(/<!--[\s\S]*?-->/g, '').replace(/<(gallery|ref|tabber|table)\b[^>]*?(\/>|>[\s\S]*?<\/\1>)/gi, '').replace(/^\{\|[\s\S]*?^\|\}/gm, '');
+  for (let i = 0, was; i < 9 && t !== was; i++) { was = t; t = t.replace(/\{\{[^{}]*\}\}/g, ''); }
+  for (let i = 0; i < 2; i++) t = t.replace(/\[\[(?:File|Image|Category|[a-z]{2}):(?:[^\[\]]|\[\[[^\]]*\]\])*\]\]/gi, '');
+  return t.replace(/\[\[(?:[^\]|]*\|)?([^\]]*)\]\]/g, '$1').replace(/\[https?:\S+ ?([^\]]*)\]/g, '$1').replace(/'{2,}/g, '').replace(/<br ?\/?>/gi, ' ').replace(/<[^>]+>/g, '').replace(/__[A-Z]+__/g, '').replace(/&nbsp;/g, ' ').replace(/^[*#:;]+ ?/gm, '').replace(/^\|.*$/gm, '').replace(/ +([,.])/g, '$1').trim();
+}
+function infobox(raw) { // {field: raw value} of the page's fact box
+  const out = {}; let key = '';
+  for (const line of raw.slice(0, 40000).split('\n')) {
+    const m = line.match(/^\s*\|\s*([\w \/-]{2,30}?)\s*=\s*(.*)$/);
+    if (m) { key = m[1].toLowerCase(); out[key] = m[2]; } else if (/^\s*\}\}\s*$/.test(line) && key) break; else if (key) out[key] += '\n' + line;
+  }
+  return out;
+}
+function ties(box) { // who they are to each other, straight from the fact box
+  const out = [];
+  for (const [k, v] of Object.entries(box)) {
+    const kind = /famil|relative|parent|sibling|spouse|child|partner/.test(k) ? 'family' : /enem|rival|nemes/.test(k) ? 'enemy' : /all(y|ies)|affiliat|friend|team|member/.test(k) ? 'ally' : '';
+    if (kind) for (const line of v.split(/\n|<br ?\/?>/)) {
+      const m = line.match(/\[\[([^\]|#]+)/); if (!m) continue;
+      const note = (line.match(/\{\{\s*s(?:mall)?\s*\|\s*([\s\S]*?)\}\}\s*$/i)?.[1] || line.match(/<small>\(?([^<)]+)/i)?.[1] || line.match(/\]\]\s*\(([^)]+)\)/)?.[1] || '').replace(/\[\[(?:[^\]|]*\|)?([^\]]*)\]\]/g, '$1').trim();
+      out.push({to: m[1].trim(), why: !note ? kind : /^(formerly|former|destroyed|disbanded|temporarily|left)/i.test(note) ? 'once ' + (kind === 'ally' ? 'allies' : kind === 'enemy' ? 'enemies' : kind) : note.toLowerCase().slice(0, 60), told: !!note});
+    }
+  }
+  return out;
+}
+const linkTo = (base, title) => base + '/wiki/' + encodeURIComponent(title.replace(/ /g, '_'));
+async function fanPages(base, titles, signal) {
+  if (!titles.length) return [];
+  const r = await fan(base, {prop: 'revisions|pageimages', rvprop: 'content', rvslots: 'main', piprop: 'thumbnail', pithumbsize: 300, pilimit: 50, titles: titles.slice(0, 40).join('|')}, signal);
+  const got = (r.pages || []).filter(p => p.revisions).map(p => { const raw = p.revisions[0].slots.main.content, text = wikiText(raw), secs = sections(text); return {title: p.title, id: p.pageid, raw, text, secs, box: infobox(raw), pic: p.thumbnail?.source, about: brief(secs[''].split('\n').filter(l => l.length > 40).join(' '), 2)}; });
+  return titles.map(t => got.find(p => norm(p.title) === norm(t))).filter((p, i, a) => p && a.indexOf(p) === i);
+}
+async function members(base, cat, signal) {
+  const r = await fan(base, {generator: 'categorymembers', gcmtitle: 'Category:' + cat, gcmnamespace: 0, gcmlimit: 200, prop: 'info'}, signal);
+  return (r.pages || []).filter(p => !/\/|^list of|^category|\bwiki$|gallery|template/i.test(p.title) && norm(p.title) !== norm(cat)).sort((a, b) => b.length - a.length).map(p => p.title);
+}
+async function* fanDots(n, base, focus, signal, more) {
+  const info = await fan(base, {meta: 'siteinfo', siprop: 'general', list: 'allcategories', acprop: 'size', acmin: 2, aclimit: 500}, signal), cats = (info.allcategories || []).filter(c => c.pages > 0).map(c => c.category), name = series(info.general?.sitename || base), main = info.general?.mainpage || '';
+  const twin = nodes.find(o => o !== n && o.kind === 'title' && o.wiki === base);
+  if (twin) { yield {t: 'same', id: twin.id}; return; }
+  const few = little() && !more, pick = (...res) => res.flatMap(re => cats.filter(c => re.test(c)));
+  const [home] = await fanPages(base, [name], signal), front = !home?.about && (await fan(base, {prop: 'extracts|pageimages', explaintext: 1, piprop: 'thumbnail', pithumbsize: 400, titles: main}, signal)).pages?.[0];
+  if (focus && [norm(name), norm(main)].includes(norm(focus))) focus = '';
+  const about = home?.about || brief((front?.extract || '').split('\n').filter(l => l.length > 60).join(' '), 2), facts = [];
+  for (const [k, label] of [['creator', 'Created by'], ['created by', 'Created by'], ['developer', 'Made by'], ['author', 'Written by'], ['studio', 'Studio'], ['genre', 'Genre'], ['episodes', 'Episodes'], ['seasons', 'Seasons']]) { const v = wikiText(home?.box[k] || ''); if (v && v.length < 80) facts.push([label, v]); }
+  const src = t => [{url: linkTo(base, t), title: name + ' fan wiki: ' + t + ' (CC BY-SA)'}];
+  yield {t: 'title', name, type: 'Series', about, facts: more ? [] : facts, wiki: base, page: home?.title || main, pic: home?.pic || front?.thumbnail?.source, src: src(home?.title || main)};
+
+  // the cast: the wiki's own main-character groups first, then its longest character pages
+  const have = new Set(nodes.filter(o => o.wiki === base).map(o => norm(o.page || o.name))), room = few ? 3 : more ? 9 : 7, who = focus ? [focus] : [];
+  for (const c of pick(/(^|\/)(protagonists?|main (characters|cast|protagonists?)|major characters|playable characters|heroes)$/i, /(^|\/)(deuteragonists|antagonists|main antagonists|villains|secondary characters)$/i, /(^|\/)(characters|cast|members|players|people|males|females)$/i).slice(0, 4)) {
+    const left = room - who.length; if (left <= 0) break;
+    const take = /antagonist|villain/i.test(c) ? 2 : left; let k = 0;
+    for (const t of await members(base, c, signal)) if (k < take && !who.includes(t) && !have.has(norm(t))) { who.push(t); k++; }
+  }
+  const cast = (await fanPages(base, who.slice(0, room), signal)).filter(p => p.text.length > 40 || p.pic), ids = new Map();
+  const dot = (p, kind, links, id) => ({t: 'dot', id, kind, name: bare(p.title), about: p.about, pic: p.pic, wiki: base, page: p.title, src: src(p.title), links,
+    facts: ['status', 'species', 'occupation', 'role', 'season'].map(k => [cap(k), wikiText(p.box[k] || '')]).filter(f => f[1] && f[1].length < 60)});
+  for (const [i, p] of cast.entries()) { ids.set(norm(p.title), 'c' + i); yield dot(p, 'character', [['T', 'in it']], 'c' + i); }
+  const done = new Set();
+  for (const p of cast) for (const t of ties(p.box).sort((a, b) => b.told - a.told)) {
+    const a = ids.get(norm(p.title)), b = ids.get(norm(t.to)) || nodes.find(o => o.wiki === base && norm(o.page || '') === norm(t.to))?.id, key = [a, b].sort() + '';
+    if (a && b && a !== b && !done.has(key)) { done.add(key); yield {t: 'link', from: a, to: b, why: t.why}; }
+  }
+
+  // the story: arcs, sagas or chapters if the wiki keeps them, otherwise the plot written on its main page
+  const arcs = []; for (const c of pick(/^((story|main) )?(arcs|sagas|story arcs|chapters|storylines|quests|missions)$/i, /(arcs|sagas)[\/ ].*season ?\d/i, /^(events|battles|wars|volumes|seasons)$/i, /^episodes$/i).slice(0, 4)) { for (const t of await members(base, c, signal)) if (!arcs.includes(t) && !have.has(norm(t))) arcs.push(t); if (arcs.length > 5) break; }
+  const pages = (await fanPages(base, arcs.slice(0, 30), signal)).filter(p => p.about).map(p => ({...p, s: +(p.box.season || '').match(/\d+/)?.[0] || 99})).sort((a, b) => a.s - b.s || a.id - b.id);
+  const upto = n.status === 'want' ? pages.slice(0, 2) : n.status === 'now' ? pages.slice(0, Math.ceil(pages.length / 2)) : pages, k = few ? 3 : more ? 9 : 7, step = Math.max(1, upto.length / k);
+  let prev = '';
+  for (let i = 0; i < Math.min(k, upto.length); i++) {
+    const p = upto[Math.floor(i * step)], seen = cast.map(c => [count(p.text, c.title), c]).filter(x => x[0] > 1).sort((a, b) => b[0] - a[0]).slice(0, 4);
+    yield dot(p, 'story', [prev ? [prev, 'happens after'] : ['T', more ? 'more of the story' : 'how it starts'], ...seen.map(([, c]) => [ids.get(norm(c.title)), 'in it'])], 's' + i); prev = 's' + i;
+  }
+  if (!pages.length && !more) {
+    const plot = pickSection(home?.secs || {}, /^(plot|story|synopsis|premise|lore|history|overview|about)/i) || about;
+    for (const [i, m] of moments(safe(plot, n.status), n.status === 'want' ? 2 : few ? 3 : 6, cast.map(c => c.title)).entries()) { yield {t: 'dot', id: 's' + i, kind: 'story', name: m.name, about: m.text, src: src(home?.title || main), links: [prev ? [prev, 'happens after'] : ['T', 'how it starts'], ...cast.filter(c => count(m.text, c.title)).slice(0, 4).map(c => [ids.get(norm(c.title)), 'in this moment'])]}; prev = 's' + i; }
+  }
+  if (!few) for (const c of pick(/^(locations|places|civilizations|worlds|cities|kingdoms|planets|regions|realms|maps|islands|dimensions)$/i, /^(factions|organi[sz]ations|groups|teams|clans)$/i).slice(0, 1)) {
+    for (const [i, p] of (await fanPages(base, (await members(base, c, signal)).filter(t => !have.has(norm(t)) && !who.includes(t)).slice(0, 3), signal)).entries())
+      yield dot(p, 'place', [['T', 'part of its world'], ...cast.filter(x => count(p.text, x.title) > 1).slice(0, 2).map(x => [ids.get(norm(x.title)), 'tied to it'])], 'p' + i);
+  }
+  const said = ' ' + norm(about + ' ' + (home?.secs[''] || '')) + ' ';
+  for (const o of nodes) if (o !== n && o.kind === 'title' && norm(o.name).length > 3 && said.includes(' ' + norm(o.name) + ' ')) yield {t: 'link', from: 'T', to: o.id, why: 'set in the same world'};
+}
+async function* fanDeeper(n, signal) { // Grow, for a character, place or arc that came from a fan wiki
+  const [p] = await fanPages(n.wiki, [n.page], signal); if (!p) return yield {t: 'unsure', ask: 'There’s no page about this one.'};
+  yield {t: 'title', name: n.name, about: brief(p.secs[''].split('\n').filter(l => l.length > 40).join(' '), 4, 700) || n.about, src: n.src};
+  const mine = t => nodes.find(o => o.wiki === n.wiki && norm(o.page || o.name) === norm(t)), all = ties(p.box).sort((a, b) => b.told - a.told), fresh = [];
+  for (const t of all) { const o = mine(t.to); if (o && o !== n) yield {t: 'link', from: 'T', to: o.id, why: t.why}; else if (!o && !fresh.some(f => norm(f.to) === norm(t.to))) fresh.push(t); }
+  const src = t => [{url: linkTo(n.wiki, t), title: 'Fan wiki: ' + t + ' (CC BY-SA)'}];
+  for (const [i, q] of (await fanPages(n.wiki, fresh.slice(0, little() ? 2 : 5).map(f => f.to), signal)).entries()) yield {t: 'dot', id: 'r' + i, kind: 'character', name: bare(q.title), about: q.about, pic: q.pic, wiki: n.wiki, page: q.title, src: src(q.title), links: [['T', fresh.find(f => norm(f.to) === norm(q.title))?.why || 'knows them']]};
+  const cast = nodes.filter(o => o.wiki === n.wiki && o.kind === 'character' && o !== n), told = nodes.map(o => o.about || ''); let prev = '';
+  for (const [i, m] of moments(pickSection(p.secs, /history|plot|story|synopsis|biography|events|summary|lore/i), little() ? 2 : 5, [n.name, ...cast.map(c => c.name)]).filter(m => !told.some(t => t.includes(m.text.slice(0, 50)))).entries()) {
+    yield {t: 'dot', id: 'h' + i, kind: 'story', name: m.name, about: m.text, src: src(p.title), links: [prev ? [prev, 'happens after'] : ['T', 'what happens'], ...cast.filter(c => count(m.text, c.name)).slice(0, 3).map(c => [c.id, 'in this moment'])]}; prev = 'h' + i;
+  }
+}
+
 async function* videoDots(n, v) {
   yield {t: 'title', name: v.title, type: 'Video', about: '', pic: v.thumbnail_url, facts: [['Channel', v.author_name || '']].filter(f => f[1]), src: []};
   if (v.author_name) yield {t: 'dot', id: 'c', kind: 'maker', name: v.author_name, links: [['T', 'made this video']]};
@@ -808,20 +985,29 @@ async function* textDots(n, text) { // from anything pasted in
   }
 }
 async function* lookup(n, words, url, page, signal) {
-  if (url && !page) { const got = await readLink(url, signal); if (got.video) return yield* videoDots(n, got.video); page = got.page; words = words || got.words; }
+  let strict = false;
+  if (url && !page) {
+    const got = await readLink(url, signal);
+    if (got.video) return yield* videoDots(n, got.video);
+    if (got.fan) return yield* fanDots(n, got.fan, got.focus, signal);
+    if (got.read) { yield {t: 'title', name: got.read.title, about: brief(got.read.text, 2), src: [{url, title: got.read.title}]}; return yield* textDots(n, got.read.text); }
+    page = got.page; strict = got.strict; words = words || got.words;
+  }
   let note = '';
   if (!page && words) {
     const say = words.replace(/^(i |we |just |have |finally )*(watched|watching|saw|played|playing|finished|started|watch|play) /i, '');
     let hits = await search(say.slice(0, 200), signal);
     if (!hits[0]?.exact) { const cut = say.search(/[,.;!?]| with my | and i | because /i); if (cut > 1) { const h = await search(say.slice(0, cut), signal); if (h.length) { hits = h; note = cap(say.slice(cut).replace(/^[,.;!?\s]+/, '')); } } }
-    page = hits[0];
+    page = hits.find(p => p.exact || !strict);
+    if (!page) page = (await fanSearch(say.split(/[,.;!?]| with my | because /i)[0].slice(0, 80), signal))[0]; // not on Wikipedia, so ask the fan wikis
   }
   if (!page) return yield {t: 'unsure', ask: 'I couldn’t find that one.'};
   if (note) yield {t: 'title', note};
-  yield* titleDots(n, page, signal);
+  yield* page.base ? fanDots(n, page.base, '', signal) : titleDots(n, page, signal);
 }
 async function* deeper(n, signal) { // Grow, for any dot
-  if (n.kind === 'title') { const page = n.page ? await pageOf(n.page, signal) : (await search(n.name, signal))[0]; return page ? yield* titleDots(n, page, signal, true) : yield {t: 'unsure', ask: 'I couldn’t find that one.'}; }
+  if (n.wiki) return yield* n.kind === 'title' ? fanDots(n, n.wiki, '', signal, true) : fanDeeper(n, signal);
+  if (n.kind === 'title') { if (!n.page) return yield* lookup(n, n.name, '', null, signal); return yield* titleDots(n, await pageOf(n.page, signal), signal, true); }
   const home = [...near.get(n.id).keys()].map(i => N.get(i)).find(o => o.kind === 'title');
   let page = n.q && await maybe(pageOfItem(n.q, signal));
   if (!page) { const r = await wiki({generator: 'search', gsrsearch: n.name + (n.kind === 'character' && home ? ' ' + home.name : ''), gsrlimit: 5, ...PAGE}, signal); page = (r.query?.pages || []).sort((a, b) => a.index - b.index).find(p => norm(bare(p.title)) === norm(n.name) || n.kind !== 'story' && norm(p.title).startsWith(norm(n.name))); }
@@ -877,7 +1063,7 @@ async function run(main, source) {
     } else if (d.t === 'link') { const a = find(str(d.from)), b = find(str(d.to)); if (!a || !b) later.push([d.from, d.to, d.why]); else if (join(a, b, d.why)) { save(a.id); build(.3); } }
     else if (d.t === 'dot' && made.length < 40) {
       const key = str(d.name, 120).toLowerCase(), kind = KINDS[d.kind] && d.kind !== 'root' ? d.kind : 'note';
-      const twin = /theme|maker|place/.test(kind) && nodes.find(n => n.kind === kind && n.name.toLowerCase() === key) || str(d.q) && nodes.find(n => n.q === d.q && n.kind === kind), n = twin || put({...d, kind, links: [], at: Date.now() + made.length});
+      const twin = /theme|maker|place/.test(kind) && nodes.find(n => n.kind === kind && n.name.toLowerCase() === key) || str(d.q) && nodes.find(n => n.q === d.q && n.kind === kind) || d.wiki && nodes.find(n => n.wiki === d.wiki && n.page === d.page), n = twin || put({...d, kind, links: [], at: Date.now() + made.length});
       ids[str(d.id)] = n.id; if (!twin) made.push(n);
       let tied = 0;
       for (const l of Array.isArray(d.links) ? d.links : []) { const o = find(str(l?.[0])); if (!o) later.push([d.id, l?.[0], l?.[1]]); else if (join(n, o, l[1]) || o !== n) tied++; }
@@ -936,11 +1122,18 @@ function suggest() {
   const t = $('what').value.trim(), turn = ++asked;
   clearTimeout(sugTimer);
   if (!FREE || t.length < 2 || t.length > 80 || /https?:/i.test(t) || as === 'group' || $('fill').value === 'none') return $('sug').hidden = true;
+  const show = (list, more) => {
+    if (turn !== asked) return;
+    $('sug').replaceChildren(...list.slice(0, 4).map(p => h('li', {}, h('button', {type: 'button', onclick: () => { chosen = p; $('what').value = bare(p.title); $('add').requestSubmit(); }}, bare(p.title), h('span', {}, p.description)))), ...(more ? [h('li', {className: 'more'}, more)] : []));
+    $('sug').hidden = !list.length && !more; needs = true;
+  };
   sugTimer = setTimeout(async () => {
     const hits = await search(t).catch(() => []);
-    if (turn !== asked) return;
-    $('sug').replaceChildren(...hits.slice(0, 4).map(p => h('li', {}, h('button', {type: 'button', onclick: () => { chosen = p; $('what').value = bare(p.title); $('add').requestSubmit(); }}, bare(p.title), h('span', {}, p.description)))));
-    $('sug').hidden = !hits.length; needs = true;
+    if (hits.some(p => p.exact)) return show(hits);
+    show(hits, 'Looking through fan wikis');
+    await wait(500); if (turn !== asked) return;
+    const fans = await fanSearch(t).catch(() => []);
+    show([...fans.slice(0, hits.length ? 2 : 4), ...hits], fans.length || hits.length ? '' : 'Nothing found yet. Try its full name or paste a link.');
   }, 300);
 }
 $('what').onfocus = showMore; $('what').oninput = () => { showMore(); suggest(); };
@@ -972,7 +1165,7 @@ $('add').onsubmit = async e => {
   if (FREE) return run(n, feed(signal => lookup(n, words, url, page, signal)));
   ask(n, `You are growing a personal watch-list graph, a web of connected dots. The person just added one thing they watch or play. Work out exactly what it is and map it.
 What they typed: ${JSON.stringify(words || '(nothing)')}
-${url ? `Link they pasted: ${url}\nYou cannot open links. Read the address itself, and search for it, its video id or the words in it to find what it points to.` : ''}
+${url ? `Link they pasted: ${url}\nYou cannot open links. Read the address itself, and search for it, its video id or the words in it to find what it points to. A fan wiki address (fandom.com, wiki.gg) is about the series that wiki covers, which is often a YouTube series or a Minecraft SMP, so never swap in a different game or film with a similar name.` : ''}
 ${files.length && canSee ? 'They attached pictures: use them to recognise what this is.' : ''}
 ${spoil(n)}
 If it is already a title below, write only {"t":"same","id":"its id"}. If you cannot tell what it is with real confidence, write only {"t":"unsure","ask":"one short question"} and never guess at a link's contents.
@@ -985,18 +1178,67 @@ Existing dots (id | kind | name):
 ${known(n)}`, files);
 };
 
+/* ---------- the opening bubble ---------- */
+// A real soap film: light bouncing between its two skins makes the colours, and they slide as the film drains.
+const FILM = `precision highp float;varying vec2 v;uniform float t,p;
+float n2(vec2 q){vec2 i=floor(q),f=fract(q);f=f*f*(3.-2.*f);vec4 h=fract(sin(vec4(dot(i,vec2(127.1,311.7)),dot(i+vec2(1,0),vec2(127.1,311.7)),dot(i+vec2(0,1),vec2(127.1,311.7)),dot(i+1.,vec2(127.1,311.7))))*43758.5);return mix(mix(h.x,h.y,f.x),mix(h.z,h.w,f.x),f.y);}
+float fbm(vec2 q){float s=0.,a=.5;for(int i=0;i<3;i++){s+=a*n2(q);q=mat2(1.6,1.2,-1.2,1.6)*q;a*=.5;}return s;}
+void main(){float a=atan(v.y,v.x),wob=(1.-p*.6)*(.012*sin(2.*a+t*1.3)+.009*sin(3.*a-t*1.7)+.005*sin(5.*a+t*2.1));float r=length(v)/(1.+wob);
+vec3 halo=mix(vec3(1.,.48,.78),vec3(.37,.83,.95),.5+.5*sin(a+t*.4));float g=exp(-max(r-1.,0.)*7.)*.3*smoothstep(1.55,1.1,r);
+float in1=smoothstep(1.006,.992,r);float z=sqrt(max(0.,1.-r*r));vec2 s=v/(1.+wob);
+vec2 q=s*(1.1+.5*(1.-z));float sw=t*.12;q=mat2(cos(sw),-sin(sw),sin(sw),cos(sw))*q;vec2 w=vec2(fbm(q*.95+t*.08),fbm(q*.95+4.7-t*.06));float th=.4+1.15*fbm(q*.9+w*1.5+t*.045)-.3*s.y+.75*(1.-z);
+vec3 c=vec3(.74,.66,.8)+vec3(.27,.31,.22)*cos(6.2831*(th*vec3(.96,1.,1.06)+vec3(.02,.36,.68)));
+float fr=pow(1.-z,2.4);float al=.1+.34*smoothstep(.1,1.,r)*(.35+.9*w.x)+.6*fr;vec3 col=c*(.86+.3*fr)+fr*.12;
+vec2 h1=(s-vec2(-.46,.5))*mat2(.77,.64,-.64,.77);float win=smoothstep(.27,.13,length(h1*vec2(.62,1.75)));win*=.72+.28*smoothstep(.02,.05,abs(h1.x+.02));
+vec2 h2=(s-vec2(.47,-.55))*mat2(.77,.64,-.64,.77);float win2=smoothstep(.2,.02,length(h2*vec2(.6,1.9)));
+float arc=smoothstep(.05,.0,abs(r-.93))*smoothstep(.2,1.,sin(a-.5));float hi=win*.85+win2*.38+arc*.3+smoothstep(.055,.0,length(s-vec2(-.18,.71)))*.8;
+col+=hi;al=clamp(al+hi*.9,0.,1.);
+col=mix(col,vec3(1.),smoothstep(.25,.95,p));al=mix(al,1.,smoothstep(.3,.95,p));
+gl_FragColor=vec4(col*al*in1+halo*g*(1.-in1)*(1.+p),al*in1+g*(1.-in1)*.9*(1.-p*.3));}`;
+function film(canvas) {
+  const gl = canvas.getContext('webgl', {alpha: true, antialias: true, premultipliedAlpha: true});
+  if (!gl) return null;
+  const pr = gl.createProgram();
+  for (const [type, code] of [[gl.VERTEX_SHADER, 'attribute vec2 a;varying vec2 v;void main(){v=a*1.5;gl_Position=vec4(a,0,1);}'], [gl.FRAGMENT_SHADER, FILM]]) { const sh = gl.createShader(type); gl.shaderSource(sh, code); gl.compileShader(sh); gl.attachShader(pr, sh); }
+  gl.linkProgram(pr); if (!gl.getProgramParameter(pr, gl.LINK_STATUS)) return null;
+  gl.useProgram(pr); gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer()); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
+  const at = gl.getAttribLocation(pr, 'a'); gl.enableVertexAttribArray(at); gl.vertexAttribPointer(at, 2, gl.FLOAT, false, 0, 0);
+  const t = gl.getUniformLocation(pr, 't'), p = gl.getUniformLocation(pr, 'p');
+  return (time, press) => { const s = Math.round(canvas.clientWidth * Math.min(2, devicePixelRatio || 1)); if (canvas.width !== s) { canvas.width = canvas.height = s; gl.viewport(0, 0, s, s); } gl.uniform1f(t, time); gl.uniform1f(p, press); gl.drawArrays(gl.TRIANGLES, 0, 3); };
+}
+const paintFilm = film($('film')); $('begin').classList.toggle('plain', !paintFilm);
+let shownAt = 0, popAt = 0;
+const swell = x => { x = Math.max(0, Math.min(1, x)); return x * x * x * (x * (x * 6 - 15) + 10); };
+function opening(now) {
+  if ($('start').hidden) return;
+  requestAnimationFrame(opening);
+  const el = $('begin'); if (el.hidden) return;
+  shownAt ||= now;
+  const t = calm ? 1 : Math.min(1, (now - shownAt) / 2200), grow = 1 - Math.exp(-5.2 * t) * Math.cos(5.5 * t), out = popAt ? calm ? 1 : Math.min(1, (now - popAt) / 1500) : 0, e = swell(out);
+  let x = 0, y = calm ? 0 : Math.sin(now * .0009) * 8 * (1 - e), s = .35 + .65 * grow;
+  if (popAt) { // breathe in once, then sink into the spot where the first dot waits
+    const box = $('start').getBoundingClientRect(), mid = el.offsetTop + el.offsetHeight / 2, small = radius(N.get('root')) * T.k / (el.offsetWidth / 2);
+    s = (1 + Math.sin(Math.min(1, out * 4) * Math.PI) * .045) * (1 - e) + small * e; x = (T.applyX(0) - box.width / 2) * e; y += (T.applyY(0) - mid) * e;
+    landed = swell((out - .8) / .2); el.style.opacity = 1 - swell((out - .86) / .14); $('label').style.opacity = 1 - swell(out * 3.4); needs = true;
+    if (out === 1) { landed = 1; N.get('root').born = now - 430; $('start').hidden = true; fitAll(); return; }
+  } else { el.style.opacity = swell(t * 2.2); $('label').style.opacity = swell((t - .3) * 1.8); $('hello').style.opacity = swell((t - .45) * 1.9); }
+  el.style.transform = `translate(${x}px,${y}px) scale(${s})`;
+  paintFilm?.(now / 1000, e);
+}
+
 /* ---------- start ---------- */
 $('find').onclick = finder; $('look').onclick = looks; $('fit').onclick = () => { shut(); fitAll(); };
 addEventListener('keydown', e => { if (e.key === 'Escape') shut(); });
-function live() { $('start').hidden = true; for (const i of ['add', 'find', 'look', 'fit']) $(i).hidden = false; }
+function live() { for (const i of ['add', 'find', 'look', 'fit']) $(i).hidden = false; }
 $('begin').onclick = () => {
-  $('start').classList.add('pop'); T = d3.zoomIdentity;
-  setTimeout(() => {
-    if (!N.has('root')) { put({kind: 'root', name: 'My Bubble'}, 'root'); save('root'); }
-    build(); live(); cam = {all: true}; steer(true); fitAll();
-  }, calm ? 0 : 620);
+  if (popAt) return;
+  first = false; // before saving: the save comes straight back and must not skip the opening
+  if (!N.has('root')) { put({kind: 'root', name: 'My Bubble'}, 'root'); save('root'); }
+  landed = 0; popAt = performance.now(); $('start').classList.add('pop'); $('add').hidden = false; // measured now, shown as the bubble lands
+  build(); T = d3.zoomIdentity; cam = {all: true}; steer(true); cam = null; $('add').hidden = true;
+  setTimeout(live, calm ? 0 : 1050);
 };
-function offer(text) { if (N.has('root')) return; $('begin').hidden = false; $('hello').textContent = text; }
+function offer(text) { if (N.has('root')) return; $('begin').hidden = false; requestAnimationFrame(opening); $('hello').textContent = text; }
 const INVITE = 'It begins as one dot and grows with everything you watch.';
 paint(); requestAnimationFrame(frame);
 window.claude?.hot?.snapshot?.(() => ({draft: $('what').value}));
@@ -1024,7 +1266,7 @@ function sync(docs, sure, invite) {
   }
   if (changed) { build(first ? 1 : .3); if (picked) N.has(picked) ? refresh() : shut(); }
   if (first && N.has('root')) {
-    first = false; clearTimeout(slow); live();
+    first = false; clearTimeout(slow); $('start').hidden = true; live();
     for (let i = 0; i < (nodes.length > 600 ? 40 : 160); i++) sim.tick();
     cam = {all: true}; steer(true); fitAll();
   }
